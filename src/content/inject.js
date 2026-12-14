@@ -8,35 +8,19 @@
   const md = navigator.mediaDevices;
   if (!md || typeof md.getUserMedia !== 'function') return;
 
-  const cfg = {
-    enabled: true,
-    base: null,
-    volume: 0.7,
-    sfx: true,
-    playLocal: true,
-    shareAudio: false,
-  };
+  const cfg = { enabled: true, base: null, volume: 0.7, sfx: true, playLocal: true, shareAudio: false };
   const waiters = [];
   const pipelines = new Set();
 
   document.addEventListener('kuji:config', (e) => {
-    try {
-      Object.assign(cfg, JSON.parse(e.detail));
-    } catch {}
+    try { Object.assign(cfg, JSON.parse(e.detail)); } catch {}
     waiters.splice(0).forEach((f) => f());
   });
-  document.addEventListener('kuji:command', (e) =>
-    engine?.command(String(e.detail)),
-  );
+  document.addEventListener('kuji:command', (e) => engine?.command(String(e.detail)));
   document.dispatchEvent(new CustomEvent('kuji:hello'));
 
   const configReady = () =>
-    cfg.base
-      ? Promise.resolve()
-      : new Promise((r) => {
-          waiters.push(r);
-          setTimeout(r, 2000);
-        });
+    cfg.base ? Promise.resolve() : new Promise((r) => { waiters.push(r); setTimeout(r, 2000); });
 
   // ---------- engine iframe client ----------
   let engine = null;
@@ -55,49 +39,31 @@
         'position:fixed!important;left:-20px!important;top:-20px!important;width:2px!important;height:2px!important;' +
         'opacity:0!important;pointer-events:none!important;border:0!important;';
       window.addEventListener('message', (e) => {
-        if (
-          e.origin !== this.origin ||
-          e.source !== f.contentWindow ||
-          !e.data?.kuji
-        )
-          return;
+        if (e.origin !== this.origin || e.source !== f.contentWindow || !e.data?.kuji) return;
         const m = e.data;
         if (m.kuji === 'ready') this.ready = true;
-        else if (m.kuji === 'failed') {
-          this.failed = true;
-          console.warn('[kuji] engine failed:', m.error);
-        } else if (m.kuji === 'audio') sound.setPCM(m.name, m.pcm);
+        else if (m.kuji === 'failed') { this.failed = true; console.warn('[kuji] engine failed:', m.error); }
+        else if (m.kuji === 'audio') sound.setPCM(m.name, m.pcm);
         else if (m.kuji === 'event') sound.handle(m.type, m.effect);
         else if (m.kuji === 'result') {
           const res = this.pending.get(m.id);
-          if (res) {
-            this.pending.delete(m.id);
-            res(m);
-          }
+          if (res) { this.pending.delete(m.id); res(m); }
         }
       });
       (document.body || document.documentElement).appendChild(f);
     }
-    process(bitmap, w, h) {
+    process(bitmap, w, h, cam) {
       const id = this.nextId++;
       return new Promise((resolve) => {
         this.pending.set(id, resolve);
-        this.frame.contentWindow.postMessage(
-          { kuji: 'frame', id, bitmap, w, h },
-          this.origin,
-          [bitmap],
-        );
+        this.frame.contentWindow.postMessage({ kuji: 'frame', id, bitmap, w, h, cam }, this.origin, [bitmap]);
         setTimeout(() => {
-          if (this.pending.delete(id))
-            resolve({ passthrough: true, timeout: true });
+          if (this.pending.delete(id)) resolve({ passthrough: true, timeout: true });
         }, 1000);
       });
     }
     command(action) {
-      this.frame.contentWindow?.postMessage(
-        { kuji: 'command', action },
-        this.origin,
-      );
+      this.frame.contentWindow?.postMessage({ kuji: 'command', action }, this.origin);
     }
   }
 
@@ -122,11 +88,7 @@
       if (!pcm) return null;
       if (!this.buffers[name]) {
         const ctx = this.getCtx();
-        const b = ctx.createBuffer(
-          pcm.channels.length,
-          pcm.channels[0].length,
-          pcm.sampleRate,
-        );
+        const b = ctx.createBuffer(pcm.channels.length, pcm.channels[0].length, pcm.sampleRate);
         pcm.channels.forEach((c, i) => b.copyToChannel(c, i));
         this.buffers[name] = b;
       }
@@ -134,8 +96,7 @@
     },
     play(name, gain = 1) {
       const buf = this.buffer(name);
-      if (!buf || (!cfg.playLocal && !(cfg.shareAudio && this.mixDest)))
-        return null;
+      if (!buf || (!cfg.playLocal && !(cfg.shareAudio && this.mixDest))) return null;
       const ctx = this.getCtx();
       const src = ctx.createBufferSource();
       src.buffer = buf;
@@ -185,16 +146,11 @@
     let stop = () => {};
     try {
       const src = `let t=setInterval(()=>postMessage(0),${Math.round(1000 / fps)});onmessage=()=>clearInterval(t);`;
-      const url = URL.createObjectURL(
-        new Blob([src], { type: 'text/javascript' }),
-      );
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
       const w = new Worker(url);
       URL.revokeObjectURL(url);
       w.onmessage = fn;
-      w.onerror = () => {
-        w.terminate();
-        stop = fallback();
-      };
+      w.onerror = () => { w.terminate(); stop = fallback(); };
       stop = () => w.terminate();
     } catch {
       stop = fallback();
@@ -208,30 +164,15 @@
 
   // ---------- make our canvas track look like the camera track ----------
   function disguise(outTrack, realTrack, sizeOf) {
-    const own = (name, value) =>
-      Object.defineProperty(outTrack, name, {
-        value,
-        configurable: true,
-        writable: true,
-      });
-    Object.defineProperty(outTrack, 'label', {
-      get: () => realTrack.label,
-      configurable: true,
-    });
+    const own = (name, value) => Object.defineProperty(outTrack, name, { value, configurable: true, writable: true });
+    Object.defineProperty(outTrack, 'label', { get: () => realTrack.label, configurable: true });
     own('getSettings', () => ({ ...realTrack.getSettings(), ...sizeOf() }));
     own('getCapabilities', () => realTrack.getCapabilities?.() ?? {});
     own('getConstraints', () => realTrack.getConstraints());
     own('applyConstraints', (c) => realTrack.applyConstraints(c));
     const stop = outTrack.stop.bind(outTrack);
-    own('stop', () => {
-      stop();
-      realTrack.stop();
-      outTrack.dispatchEvent(new Event('kuji-stopped'));
-    });
-    realTrack.addEventListener('ended', () => {
-      stop();
-      outTrack.dispatchEvent(new Event('ended'));
-    });
+    own('stop', () => { stop(); realTrack.stop(); outTrack.dispatchEvent(new Event('kuji-stopped')); });
+    realTrack.addEventListener('ended', () => { stop(); outTrack.dispatchEvent(new Event('ended')); });
   }
 
   // ---------- one processed camera ----------
@@ -251,10 +192,7 @@
     canvas.height = s.height || 720;
     const ctx = canvas.getContext('2d', { alpha: false });
     const outTrack = canvas.captureStream(fps).getVideoTracks()[0];
-    disguise(outTrack, real, () => ({
-      width: canvas.width,
-      height: canvas.height,
-    }));
+    disguise(outTrack, real, () => ({ width: canvas.width, height: canvas.height }));
 
     engine ??= new EngineClient(cfg.base);
     let inflight = false;
@@ -263,13 +201,9 @@
 
     const tick = () => {
       if (!running || video.readyState < 2) return;
-      const w = video.videoWidth,
-        h = video.videoHeight;
+      const w = video.videoWidth, h = video.videoHeight;
       if (!w || !h) return;
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
 
       const useEngine = cfg.enabled !== false && engine.ready && !engine.failed;
       if (!useEngine || !effectActive) ctx.drawImage(video, 0, 0, w, h);
@@ -277,7 +211,7 @@
 
       inflight = true;
       createImageBitmap(video)
-        .then((bmp) => engine.process(bmp, w, h))
+        .then((bmp) => engine.process(bmp, w, h, real.label))
         .then((res) => {
           inflight = false;
           if (!running) return;
@@ -287,21 +221,11 @@
             res.bitmap.close();
           }
         })
-        .catch(() => {
-          inflight = false;
-          effectActive = false;
-        });
+        .catch(() => { inflight = false; effectActive = false; });
     };
 
     const stopTicker = makeTicker(fps, tick);
-    const pipeline = {
-      stop: () => {
-        running = false;
-        stopTicker();
-        video.srcObject = null;
-        pipelines.delete(pipeline);
-      },
-    };
+    const pipeline = { stop: () => { running = false; stopTicker(); video.srcObject = null; pipelines.delete(pipeline); } };
     pipelines.add(pipeline);
     outTrack.addEventListener('kuji-stopped', pipeline.stop);
     outTrack.addEventListener('ended', pipeline.stop);
@@ -319,20 +243,12 @@
       const hasAudio = stream.getAudioTracks().length > 0;
       if (!hasVideo && !(hasAudio && cfg.shareAudio)) return stream;
       const video = hasVideo ? [wrap(stream)] : [];
-      const audio = hasAudio
-        ? cfg.shareAudio
-          ? [wrapAudio(stream)]
-          : stream.getAudioTracks()
-        : [];
+      const audio = hasAudio ? (cfg.shareAudio ? [wrapAudio(stream)] : stream.getAudioTracks()) : [];
       return new MediaStream([...video, ...audio]);
     } catch (err) {
       console.warn('[kuji] passing camera through untouched:', err);
       return stream;
     }
   };
-  Object.defineProperty(md, 'getUserMedia', {
-    value: hooked,
-    configurable: true,
-    writable: true,
-  });
+  Object.defineProperty(md, 'getUserMedia', { value: hooked, configurable: true, writable: true });
 })();

@@ -16,8 +16,8 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
 
 ## Features
 
-- **8 one-hand seals, 6 effects.** MediaPipe hand tracking recognizes 8 seals. Each one can be mapped to any effect, to _reappear_ or to nothing.
-- **Mix and match.** While you're hidden, any effect seal brings you back with _its_ effect: leave in crows, return in lightning.
+- **8 one-hand seals, 6 effects.** MediaPipe hand tracking recognizes 8 seals. Each one can be mapped to any effect, to *reappear* or to nothing.
+- **Mix and match.** While you're hidden, any effect seal brings you back with *its* effect: leave in crows, return in lightning.
 - **Effects** (all drawn procedurally, no image assets):
   - **Murder of Crows:** you darken, then dissolve into crows and feathers that scatter. They fly back in to rebuild you.
   - **Log Swap:** the same cloud, but a wooden log is left standing where you were, and it topples over.
@@ -25,7 +25,7 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
   - **Vortex:** space twists around your face and you're sucked into a point. It unwinds to bring you back.
   - **Leaf Whirlwind:** a whirlwind of leaves wraps around you and carries you off.
   - **Drift Away:** you crumble into specks of your own colours that blow away on the wind.
-- **100% invisible.** While you're hidden, the frame is only the empty room: nothing of you is drawn. Kuji learns the room automatically whenever you step out of frame (or with **Capture empty room** in the Dojo). It never learns from pixels near your body, so hair and edges don't ghost. A meter in the Dojo shows how much of the room it has seen.
+- **100% invisible.** Click **Set up room** once in the Dojo: after a 3-2-1 countdown you step out of frame for 2 seconds and Kuji saves the real empty room for that camera. Every vanish after that, in the Dojo or in any call, shows only that room, with nothing of you left. The room refreshes itself whenever you leave the frame, and if the camera moves Kuji notices and asks you to set it up again. Without a saved room, the spot behind you is rebuilt from the curtain, wall or furniture beside you, which is a good guess but only a guess. Rooms stay on your computer.
 - **One hand, your right hand.** Every seal is made with a single hand. By default only your right hand counts; the other hand is ignored, so you can gesture freely. Switch to left or either hand in the popup.
 - **Reappear.** Crows fly in from the edges of the frame and land on your silhouette, then you fade back in.
 - **Sound.** An original theme (synthesized flute, choir drone and drums), plus its own sound for each effect: crow calls, a wooden clunk, a thunder crack, a vortex whoosh, rustling leaves and wind. Everything is generated in code. You can also play **your own audio file** instead, set the volume, and choose whether only you hear it or the call does too.
@@ -49,34 +49,33 @@ No build step is needed: the MediaPipe runtime and models are already in `vendor
 ## Use it in a call
 
 1. Join a call on one of the supported sites with your camera on. If you were already in the call, turn the camera off and on again.
-2. With your **right hand**, hold any effect seal for about half a second, for example the _one-hand seal_ (index and middle finger raised and pressed together) for crows.
+2. With your **right hand**, hold any effect seal for about half a second, for example the *one-hand seal* (index and middle finger raised and pressed together) for crows.
 3. Show an **open palm**, or any other effect seal, to come back.
 
 Everyone in the call sees exactly what the Dojo shows.
 
 ### Seals and default effects
 
-| Seal          | How to make it                                                                           | Default effect                        |
-| ------------- | ---------------------------------------------------------------------------------------- | ------------------------------------- |
-| One-hand seal | Index and middle finger raised and pressed together; ring and pinky curled; thumb tucked | Murder of Crows                       |
-| Thumbs up     | Thumb raised, other four fingers curled                                                  | Log Swap                              |
-| Three fingers | Index, middle and ring finger raised, pinky curled                                       | _(free: pick an effect in the popup)_ |
-| V sign        | Index and middle finger raised and spread apart                                          | Flash Step                            |
-| Fist          | All fingers curled, knuckles to the camera                                               | Vortex                                |
-| Horns         | Index and pinky raised, middle and ring curled                                           | Leaf Whirlwind                        |
-| Point up      | Only the index finger raised                                                             | Drift Away                            |
-| Open palm     | All five fingers spread, palm to the camera                                              | Reappear                              |
+| Seal | How to make it | Default effect |
+|---|---|---|
+| One-hand seal | Index and middle finger raised and pressed together; ring and pinky curled; thumb tucked | Murder of Crows |
+| Thumbs up | Thumb raised, other four fingers curled | Log Swap |
+| Three fingers | Index, middle and ring finger raised, pinky curled | *(free: pick an effect in the popup)* |
+| V sign | Index and middle finger raised and spread apart | Flash Step |
+| Fist | All fingers curled, knuckles to the camera | Vortex |
+| Horns | Index and pinky raised, middle and ring curled | Leaf Whirlwind |
+| Point up | Only the index finger raised | Drift Away |
+| Open palm | All five fingers spread, palm to the camera | Reappear |
 
 Change any of these in the popup. The Dojo has a button for each effect, so you can preview it without making the seal. It also labels each tracked hand: the hand that makes seals is red, the ignored one grey.
 
-**Tips:** light from the front and hold the seal at chest height with fingers up. For a perfect vanish,
-step out of frame for a second before your first one (or click **Capture empty room** in the Dojo), so Kuji
-has seen the room behind you. Until it has, the spot where you stand is filled in from the surrounding pixels.
+**Tips:** light from the front and hold the seal at chest height with fingers up. Set up the room once per
+camera position (Dojo → **Set up room**) for a perfect vanish; redo it if you move the laptop or camera.
 
 ## Settings (toolbar popup)
 
 Turn effects in calls on or off · seal hand (right, left or either) · what each seal does · hotkey effect · hold time · auto-reappear timer · crow count ·
-red eyes · music (built-in, your own file, or none) · crow sounds · volume · _I hear it_ · _the call hears it_
+red eyes · music (built-in, your own file, or none) · crow sounds · volume · *I hear it* · *the call hears it*
 (mixes the sound into your mic; rejoin the call after changing it).
 
 ## How it works

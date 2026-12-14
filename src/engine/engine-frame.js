@@ -7,12 +7,32 @@ import { Engine } from '../core/engine.js';
 import { loadSettings, onSettingsChanged } from '../core/settings.js';
 import { loadSoundBank } from '../core/audio.js';
 import { toPCM } from '../core/theme.js';
+import { roomKey, loadRoom, saveRoom, forgetRoom } from '../core/room-store.js';
 
 const parentWin = window.parent;
 const post = (msg, transfer = []) => parentWin.postMessage(msg, '*', transfer);
 
 let engine = null;
 let settings = await loadSettings();
+
+// The empty room saved for this camera (set up once in the Dojo, refreshed when you leave the frame).
+let camKey = null;
+let lastSave = 0;
+function useCamera(cam, w, h) {
+  const key = roomKey(cam, w, h);
+  if (key === camKey) return;
+  camKey = key;
+  loadRoom(key).then((r) => { if (r && camKey === key) engine.importRoom(r.bitmap); });
+}
+async function onRoomEvent(ev) {
+  if (!camKey) return;
+  if (ev.type === 'roomMismatch') return forgetRoom(camKey);
+  if (!ev.requested && Date.now() - lastSave < 60000) return;
+  const room = engine.exportRoom();
+  if (!room) return;
+  lastSave = Date.now();
+  await saveRoom(camKey, room);
+}
 
 // Sounds are rendered here (extension origin) and handed to the page as PCM,
 // so the page can play them locally and/or mix them into the call's mic track.
@@ -21,10 +41,7 @@ async function sendAudio() {
     const bank = await loadSoundBank(settings);
     for (const [name, buf] of Object.entries(bank)) {
       const pcm = buf ? toPCM(buf) : null;
-      post(
-        { kuji: 'audio', name, pcm },
-        pcm ? pcm.channels.map((c) => c.buffer) : [],
-      );
+      post({ kuji: 'audio', name, pcm }, pcm ? pcm.channels.map((c) => c.buffer) : []);
     }
   } catch (err) {
     console.warn('[kuji] audio unavailable', err);
@@ -40,6 +57,7 @@ window.addEventListener('message', (e) => {
       post({ kuji: 'result', id: m.id, passthrough: true, state: null });
       return;
     }
+    useCamera(m.cam, m.w, m.h);
     let res;
     try {
       res = engine.process(m.bitmap, m.w, m.h, performance.now());
@@ -48,18 +66,12 @@ window.addEventListener('message', (e) => {
       res = { passthrough: true, state: engine.state };
     }
     m.bitmap.close();
-    const state = {
-      phase: engine.phase,
-      seal: res.state.seal,
-      progress: res.state.progress,
-    };
+    const state = { phase: engine.phase, seal: res.state.seal, progress: res.state.progress };
     if (res.passthrough) {
       post({ kuji: 'result', id: m.id, passthrough: true, state });
     } else {
       const bitmap = res.canvas.transferToImageBitmap();
-      post({ kuji: 'result', id: m.id, passthrough: false, bitmap, state }, [
-        bitmap,
-      ]);
+      post({ kuji: 'result', id: m.id, passthrough: false, bitmap, state }, [bitmap]);
     }
   } else if (m.kuji === 'command' && engine) {
     engine.trigger(m.action, m.effect);
@@ -74,8 +86,7 @@ onSettingsChanged((patch) => {
 });
 
 globalThis.chrome?.storage?.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes.customMusic && settings.music === 'custom')
-    sendAudio();
+  if (area === 'local' && changes.customMusic && settings.music === 'custom') sendAudio();
 });
 
 post({ kuji: 'booting' });
@@ -83,8 +94,8 @@ try {
   const vision = await new Vision().init();
   engine = new Engine(vision, settings);
   engine.on((ev) => {
-    if (ev.type === 'vanish' || ev.type === 'reappear' || ev.type === 'seal')
-      post({ kuji: 'event', type: ev.type, seal: ev.seal, effect: ev.effect });
+    if (ev.type === 'emptyRoom' || ev.type === 'roomMismatch') onRoomEvent(ev).catch(() => {});
+    if (ev.type === 'vanish' || ev.type === 'reappear' || ev.type === 'seal') post({ kuji: 'event', type: ev.type, seal: ev.seal, effect: ev.effect });
   });
   post({ kuji: 'ready' });
   sendAudio();

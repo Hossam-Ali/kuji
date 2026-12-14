@@ -1,3 +1,4 @@
+import { roomKey, loadRoom, saveRoom, forgetRoom } from '../core/room-store.js';
 import { Vision } from '../core/vision.js';
 import { Engine } from '../core/engine.js';
 import { SEALS } from '../core/seals.js';
@@ -7,14 +8,11 @@ import { AudioDirector } from '../core/audio.js';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => ($('status').textContent = t);
-const view = $('view'),
-  vctx = view.getContext('2d');
-const overlay = $('overlay'),
-  octx = overlay.getContext('2d');
+const view = $('view'), vctx = view.getContext('2d');
+const overlay = $('overlay'), octx = overlay.getContext('2d');
 const stage = document.querySelector('.stage');
 
-if (new URLSearchParams(location.search).has('welcome'))
-  $('welcome').hidden = false;
+if (new URLSearchParams(location.search).has('welcome')) $('welcome').hidden = false;
 
 let settings = await loadSettings();
 let engine = null;
@@ -30,7 +28,7 @@ function renderSealList(active) {
     li.dataset.seal = key;
     if (key === active) li.className = 'active';
     const action = settings.sealEffects?.[key] ?? 'none';
-    const tag = action === 'none' ? '' : (SEAL_ACTIONS[action] ?? action);
+    const tag = action === 'none' ? '' : SEAL_ACTIONS[action] ?? action;
     li.innerHTML = `<span class="tag">${tag}</span><b></b><small></small>`;
     li.querySelector('b').textContent = label;
     li.querySelector('small').textContent = hint;
@@ -43,8 +41,7 @@ onSettingsChanged(async (patch) => {
   settings = { ...settings, ...patch };
   engine?.setSettings(settings);
   renderSealList();
-  if (audio && ('music' in patch || 'volume' in patch || 'sfx' in patch))
-    await audio.load(settings);
+  if (audio && ('music' in patch || 'volume' in patch || 'sfx' in patch)) await audio.load(settings);
 });
 
 chrome.commands?.getAll?.((cmds) => {
@@ -55,31 +52,69 @@ chrome.runtime?.onMessage?.addListener((m) => {
   if (m?.type === 'kuji-command' && engine) engine.trigger(m.action);
 });
 
-$('mirror').onchange = (e) =>
-  stage.classList.toggle('mirror', e.target.checked);
+$('mirror').onchange = (e) => stage.classList.toggle('mirror', e.target.checked);
 stage.classList.toggle('mirror', $('mirror').checked);
 
 // Models load in the background while the user reads the page.
-const visionReady = new Vision()
-  .init()
-  .then((v) => {
-    status('Models ready. Start the camera.');
-    return v;
-  })
-  .catch((e) => {
-    status('Could not load the models: ' + e.message);
-    throw e;
-  });
+const visionReady = new Vision().init().then((v) => {
+  status('Models ready. Start the camera.');
+  return v;
+}).catch((e) => {
+  status('Could not load the models: ' + e.message);
+  throw e;
+});
+
+let stream = null;
+let camKey = null;
+let roomNote = null; // overrides the meter text
+let lastAutoSave = 0;
+
+const ago = (t) => {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+};
+
+async function onEmptyRoom(requested) {
+  // auto-refresh the saved room whenever you leave the frame, at most once a minute
+  if (!requested && Date.now() - lastAutoSave < 60000) return;
+  lastAutoSave = Date.now();
+  const room = engine.exportRoom();
+  if (!room || !camKey) return;
+  await saveRoom(camKey, room);
+  roomNote = `Room saved ${ago(Date.now())}: you'll vanish 100%.`;
+  if (requested) finishSetup('Room saved ✓ Come back in.');
+}
+
+let setupTimer = null;
+function finishSetup(msg) {
+  clearTimeout(setupTimer);
+  const cd = $('countdown');
+  cd.innerHTML = msg;
+  setTimeout(() => { cd.hidden = true; }, 1600);
+  $('setupRoom').disabled = false;
+}
+
+$('setupRoom').onclick = async () => {
+  const cd = $('countdown');
+  $('setupRoom').disabled = true;
+  cd.hidden = false;
+  for (const n of [3, 2, 1]) {
+    cd.innerHTML = `Get ready to step out of frame<b>${n}</b>`;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  cd.innerHTML = 'Step out of frame now<br><small>stay out until it says saved</small>';
+  engine.captureEmptyRoom();
+  setupTimer = setTimeout(() => {
+    engine.wantEmptyRoom = false;
+    finishSetup('Still saw someone in frame.<br><small>Move fully out of view, then try again.</small>');
+  }, 15000);
+};
 
 $('start').onclick = async () => {
   $('start').disabled = true;
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
-        frameRate: { ideal: 30 },
-      },
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
       audio: false,
     });
     video = document.createElement('video');
@@ -102,25 +137,25 @@ $('start').onclick = async () => {
   engine = new Engine(vision, settings);
   window.__kuji = { engine, audio }; // handy in DevTools
   engine.on((ev) => {
-    if (ev.type === 'emptyRoom') {
-      $('resetBg').textContent = 'Captured ✓';
-      setTimeout(() => {
-        $('resetBg').textContent = 'Capture empty room';
-        $('resetBg').disabled = false;
-      }, 1500);
+    if (ev.type === 'emptyRoom') onEmptyRoom(ev.requested);
+    if (ev.type === 'roomMismatch') {
+      forgetRoom(camKey);
+      roomNote = 'The camera moved, so the saved room no longer fits. Click Set up room again.';
     }
     audio.handle(ev);
-    if (ev.type === 'phase')
-      status(
-        ev.phase === 'idle' ? 'Ready. Make a seal.' : `Effect: ${ev.phase}`,
-      );
+    if (ev.type === 'phase') status(ev.phase === 'idle' ? 'Ready. Make a seal.' : `Effect: ${ev.phase}`);
   });
 
-  for (const id of ['vanish', 'reappear', 'resetBg', 'record'])
-    $(id).disabled = false;
-  document
-    .querySelectorAll('#effectButtons button')
-    .forEach((b) => (b.disabled = false));
+  // the room saved for this camera, if any
+  camKey = roomKey(stream.getVideoTracks()[0].label, video.videoWidth, video.videoHeight);
+  const saved = await loadRoom(camKey);
+  if (saved) {
+    engine.importRoom(saved.bitmap);
+    roomNote = `Room saved ${ago(saved.savedAt)}: you'll vanish 100%.`;
+  }
+
+  for (const id of ['vanish', 'reappear', 'setupRoom', 'record']) $(id).disabled = false;
+  document.querySelectorAll('#effectButtons button').forEach((b) => (b.disabled = false));
   status('Ready. Make a seal.');
   requestAnimationFrame(loop);
 };
@@ -133,33 +168,19 @@ for (const E of Object.values(EFFECTS)) {
   b.onclick = () => {
     if (engine.phase !== 'idle') return;
     engine.trigger('vanish', E.id);
-    setTimeout(
-      () => engine.trigger('reappear', E.id),
-      (E.vanishDur + 1.6) * 1000,
-    );
+    setTimeout(() => engine.trigger('reappear', E.id), (E.vanishDur + 1.6) * 1000);
   };
   $('effectButtons').appendChild(b);
 }
 
 $('vanish').onclick = () => engine.trigger('vanish', settings.hotkeyEffect);
 $('reappear').onclick = () => engine.trigger('reappear');
-$('resetBg').onclick = () => {
-  engine.captureEmptyRoom();
-  $('resetBg').textContent = 'Step out of frame…';
-  $('resetBg').disabled = true;
-};
-
 let lastSeal = null;
 function loop() {
   requestAnimationFrame(loop);
   if (video.readyState < 2) return;
-  const w = video.videoWidth,
-    h = video.videoHeight;
-  for (const c of [view, overlay])
-    if (c.width !== w || c.height !== h) {
-      c.width = w;
-      c.height = h;
-    }
+  const w = video.videoWidth, h = video.videoHeight;
+  for (const c of [view, overlay]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
 
   const res = engine.process(video, w, h, performance.now());
   vctx.drawImage(res.passthrough ? video : res.canvas, 0, 0, w, h);
@@ -170,10 +191,10 @@ function loop() {
     const m = $('roomMeter');
     m.hidden = false;
     m.querySelector('span').style.setProperty('--p', p + '%');
-    m.querySelector('small').textContent =
-      p >= 99
-        ? 'Empty room learned: 100%. You will be fully invisible.'
-        : `Empty room learned: ${p}%. Step aside or click Capture to reach 100%.`;
+    if (p < 99 && !engine.pendingRoom && roomNote?.startsWith('Room saved')) roomNote = null;
+    m.querySelector('small').textContent = roomNote ?? (p >= 99
+      ? 'Room learned: you will vanish 100%. Click Set up room to save it for next time.'
+      : `Room not set up (${p}% seen). The rest is guessed from the sides: click Set up room for a 100% vanish.`);
   }
 
   // Overlay: hand skeletons + hold progress
@@ -192,29 +213,7 @@ function loop() {
   }
 }
 
-const BONES = [
-  [0, 1],
-  [1, 2],
-  [2, 3],
-  [3, 4],
-  [0, 5],
-  [5, 6],
-  [6, 7],
-  [7, 8],
-  [5, 9],
-  [9, 10],
-  [10, 11],
-  [11, 12],
-  [9, 13],
-  [13, 14],
-  [14, 15],
-  [15, 16],
-  [13, 17],
-  [17, 18],
-  [18, 19],
-  [19, 20],
-  [0, 17],
-];
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 function drawHands(hands) {
   const lw = Math.max(2, overlay.width / 400);
   const mirrored = $('mirror').checked;
@@ -223,17 +222,10 @@ function drawHands(hands) {
     // the hand that makes seals is red; the ignored hand is grey
     octx.strokeStyle = used ? 'rgba(196,20,28,0.9)' : 'rgba(150,150,160,0.5)';
     octx.beginPath();
-    for (const [a, b] of BONES) {
-      octx.moveTo(lm[a].x, lm[a].y);
-      octx.lineTo(lm[b].x, lm[b].y);
-    }
+    for (const [a, b] of BONES) { octx.moveTo(lm[a].x, lm[a].y); octx.lineTo(lm[b].x, lm[b].y); }
     octx.stroke();
     octx.fillStyle = used ? '#fff' : 'rgba(200,200,210,0.6)';
-    for (const p of lm) {
-      octx.beginPath();
-      octx.arc(p.x, p.y, lw * 1.3, 0, Math.PI * 2);
-      octx.fill();
-    }
+    for (const p of lm) { octx.beginPath(); octx.arc(p.x, p.y, lw * 1.3, 0, Math.PI * 2); octx.fill(); }
     // label under the wrist (counter-flipped so it reads correctly in the mirrored preview)
     const text = `${side === 'right' ? 'Right' : side === 'left' ? 'Left' : '?'} hand${used ? '' : ' (ignored)'}`;
     octx.save();
@@ -251,25 +243,14 @@ function drawHands(hands) {
 let recorder = null;
 $('record').onclick = () => {
   const btn = $('record');
-  if (recorder) {
-    recorder.stop();
-    return;
-  }
-  const stream = new MediaStream([
-    ...view.captureStream(30).getVideoTracks(),
-    ...audio.recordDest.stream.getAudioTracks(),
-  ]);
+  if (recorder) { recorder.stop(); return; }
+  const stream = new MediaStream([...view.captureStream(30).getVideoTracks(), ...audio.recordDest.stream.getAudioTracks()]);
   const chunks = [];
-  recorder = new MediaRecorder(stream, {
-    mimeType: 'video/webm;codecs=vp9,opus',
-  });
+  recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9,opus' });
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   recorder.onstop = () => {
     const url = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
-    const a = Object.assign(document.createElement('a'), {
-      href: url,
-      download: `kuji-${Date.now()}.webm`,
-    });
+    const a = Object.assign(document.createElement('a'), { href: url, download: `kuji-${Date.now()}.webm` });
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
     recorder = null;
