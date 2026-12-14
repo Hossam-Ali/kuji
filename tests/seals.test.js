@@ -60,6 +60,32 @@ test('two-hand seal when both hands show it close together', () => {
   assert.equal(classifySeal([a, b]), 'tiger');
 });
 
+test('horns: index + pinky', () => {
+  assert.equal(classifySeal([hand({ ext: [1, 0, 0, 1], thumbOut: false })]), 'horns');
+});
+
+test('point: index only', () => {
+  assert.equal(classifySeal([hand({ ext: [1, 0, 0, 0], thumbOut: false })]), 'point');
+});
+
+test('palms together: two open hands close together', () => {
+  const a = hand({ ext: [1, 1, 1, 1], ox: 300 });
+  const b = hand({ ext: [1, 1, 1, 1], ox: 360 });
+  assert.equal(classifySeal([a, b]), 'palmsTogether');
+});
+
+test('two-hand seal still found when only one hand reads cleanly', () => {
+  const a = hand({ ext: [1, 1, 0, 0], thumbOut: false, ox: 300 });
+  const b = hand({ ext: [1, 1, 1, 0], thumbOut: false, ox: 370 });
+  assert.equal(classifySeal([a, b]), 'tiger');
+});
+
+test('fist with one finger half-open', () => {
+  const lm = hand({ ext: [0, 0, 0, 0], thumbOut: false });
+  lm[20] = { x: lm[20].x, y: lm[18].y - 10 }; // pinky tip a bit loose
+  assert.equal(classifySeal([lm]), 'fist');
+});
+
 test('no hands -> null', () => {
   assert.equal(classifySeal([]), null);
 });

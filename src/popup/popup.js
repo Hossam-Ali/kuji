@@ -1,5 +1,6 @@
 import { loadSettings } from '../core/settings.js';
 import { SEALS } from '../core/seals.js';
+import { EFFECTS, SEAL_ACTIONS } from '../core/effects/index.js';
 
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 const fmt = {
@@ -9,15 +10,28 @@ const fmt = {
   volume: (v) => `${Math.round(v * 100)}%`,
 };
 
-for (const sel of document.querySelectorAll('select[data-key$="Seal"]')) {
-  for (const [key, { label, hint }] of Object.entries(SEALS)) {
-    const o = new Option(label, key);
-    o.title = hint;
-    sel.add(o);
-  }
-}
-
 const settings = await loadSettings();
+
+// one row per seal: "<seal>  [effect ▾]"
+const map = document.getElementById('sealMap');
+for (const [seal, { label, hint }] of Object.entries(SEALS)) {
+  const row = document.createElement('label');
+  row.className = 'seal';
+  row.title = hint;
+  const name = document.createElement('span');
+  name.textContent = label;
+  const sel = document.createElement('select');
+  for (const [id, text] of Object.entries(SEAL_ACTIONS)) sel.add(new Option(text, id));
+  sel.value = settings.sealEffects[seal] ?? 'none';
+  sel.onchange = () => {
+    settings.sealEffects = { ...settings.sealEffects, [seal]: sel.value };
+    chrome.storage.sync.set({ sealEffects: settings.sealEffects });
+  };
+  row.append(name, sel);
+  map.appendChild(row);
+}
+const hk = document.querySelector('[data-key="hotkeyEffect"]');
+for (const E of Object.values(EFFECTS)) hk.add(new Option(E.label, E.id));
 const inputs = document.querySelectorAll('[data-key]');
 
 function render() {

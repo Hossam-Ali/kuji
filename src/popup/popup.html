@@ -17,14 +17,12 @@
   </header>
 
   <section>
-    <h2>Seals</h2>
-    <label>Vanish
-      <select data-key="vanishSeal"></select>
+    <h2>Seals → effects</h2>
+    <div id="sealMap"></div>
+    <label class="row"><input type="checkbox" data-key="anySealReappears"> While hidden, any effect seal brings you back (with its effect)</label>
+    <label>Hotkey effect
+      <select data-key="hotkeyEffect"></select>
     </label>
-    <label>Reappear
-      <select data-key="reappearSeal"></select>
-    </label>
-    <label class="row"><input type="checkbox" data-key="sameSealToggles"> Vanish seal again also brings you back</label>
     <label>Hold time <output data-for="holdMs"></output>
       <input type="range" min="200" max="1200" step="50" data-key="holdMs" data-num>
     </label>
@@ -54,7 +52,7 @@
       <input type="file" id="file" accept="audio/*">
       <small id="fileName"></small>
     </div>
-    <label class="row"><input type="checkbox" data-key="sfx"> Crow calls &amp; wing sounds</label>
+    <label class="row"><input type="checkbox" data-key="sfx"> Effect sounds</label>
     <label>Volume <output data-for="volume"></output>
       <input type="range" min="0" max="1" step="0.05" data-key="volume" data-num>
     </label>

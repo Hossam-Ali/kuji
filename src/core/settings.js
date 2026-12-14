@@ -1,8 +1,18 @@
 export const DEFAULT_SETTINGS = {
   enabled: true, // replace the camera in web video calls
-  vanishSeal: 'twoFinger',
-  reappearSeal: 'openPalm',
-  sameSealToggles: true, // showing the vanish seal again also brings you back
+  // what each seal does: an effect id, 'reappear' or 'none'
+  sealEffects: {
+    twoFinger: 'crows',
+    tiger: 'smoke',
+    palmsTogether: 'logSwap',
+    vSign: 'lightning',
+    fist: 'vortex',
+    horns: 'leaves',
+    point: 'dust',
+    openPalm: 'reappear',
+  },
+  anySealReappears: true, // while hidden, any effect seal brings you back with that effect
+  hotkeyEffect: 'crows',
   autoReappearSec: 0, // 0 = stay hidden until a seal / hotkey
   holdMs: 450,
   crowCount: 70,
@@ -17,7 +27,7 @@ export const DEFAULT_SETTINGS = {
 export async function loadSettings() {
   if (typeof chrome === 'undefined' || !chrome.storage) return { ...DEFAULT_SETTINGS };
   const s = await chrome.storage.sync.get(DEFAULT_SETTINGS);
-  return { ...DEFAULT_SETTINGS, ...s };
+  return { ...DEFAULT_SETTINGS, ...s, sealEffects: { ...DEFAULT_SETTINGS.sealEffects, ...s.sealEffects } };
 }
 
 export function onSettingsChanged(fn) {

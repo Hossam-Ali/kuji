@@ -23,7 +23,19 @@ export const SEALS = {
   },
   fist: {
     label: 'Fist',
-    hint: 'All fingers curled.',
+    hint: 'All fingers curled, knuckles to the camera.',
+  },
+  horns: {
+    label: 'Horns',
+    hint: 'Index + pinky raised, middle and ring curled.',
+  },
+  point: {
+    label: 'Point up',
+    hint: 'Only the index finger raised, pointing up.',
+  },
+  palmsTogether: {
+    label: 'Palms together',
+    hint: 'Both open hands pressed together, fingers pointing up.',
   },
 };
 
@@ -94,9 +106,17 @@ export function classifySeal(hands) {
 
   if (feats.length >= 2) {
     const [a, b] = feats;
-    const close = dist(a.palmCenter, b.palmCenter) < 1.6 * Math.max(a.palm, b.palm);
-    if (close && isTwoFinger(a, { strict: false }) && isTwoFinger(b, { strict: false }) && a.up && b.up) {
-      return 'tiger';
+    const close = dist(a.palmCenter, b.palmCenter) < 1.8 * Math.max(a.palm, b.palm);
+    if (close && a.up && b.up) {
+      // Interlocked fingers confuse the tracker, so one clear two-finger hand is enough.
+      const twoish = (h) => h.fingers.index.extended && h.fingers.middle.extended;
+      const curledRest = (h) => h.fingers.ring.curled || h.fingers.pinky.curled;
+      if ((isTwoFinger(a, { strict: false }) && twoish(b)) || (isTwoFinger(b, { strict: false }) && twoish(a)) ||
+          (twoish(a) && twoish(b) && curledRest(a) && curledRest(b))) {
+        return 'tiger';
+      }
+      const open = (h) => countExtended(h) >= 3;
+      if (open(a) && open(b)) return 'palmsTogether';
     }
   }
 
@@ -111,17 +131,31 @@ export function classifySeal(hands) {
 
   for (const h of feats) {
     const f = h.fingers;
+    if (f.index.extended && f.pinky.extended && f.middle.curled && f.ring.curled) return 'horns';
+  }
+
+  for (const h of feats) {
+    const f = h.fingers;
+    if (f.index.extended && f.middle.curled && f.ring.curled && f.pinky.curled && h.up) return 'point';
+  }
+
+  for (const h of feats) {
+    const f = h.fingers;
     if (f.index.extended && f.middle.extended && f.ring.extended && f.pinky.extended && h.thumbOut) {
       return 'openPalm';
     }
   }
 
   for (const h of feats) {
-    const f = h.fingers;
-    if (f.index.curled && f.middle.curled && f.ring.curled && f.pinky.curled) return 'fist';
+    const curled = ['index', 'middle', 'ring', 'pinky'].filter((n) => h.fingers[n].curled).length;
+    if (curled >= 3 && countExtended(h) === 0) return 'fist';
   }
 
   return null;
+}
+
+function countExtended(h) {
+  return ['index', 'middle', 'ring', 'pinky'].filter((n) => h.fingers[n].extended).length;
 }
 
 /**

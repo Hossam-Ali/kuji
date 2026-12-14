@@ -53,7 +53,7 @@ window.addEventListener('message', (e) => {
       post({ kuji: 'result', id: m.id, passthrough: false, bitmap, state }, [bitmap]);
     }
   } else if (m.kuji === 'command' && engine) {
-    engine.trigger(m.action);
+    engine.trigger(m.action, m.effect);
   }
 });
 
@@ -73,7 +73,7 @@ try {
   const vision = await new Vision().init();
   engine = new Engine(vision, settings);
   engine.on((ev) => {
-    if (ev.type === 'vanish' || ev.type === 'reappear' || ev.type === 'seal') post({ kuji: 'event', type: ev.type, seal: ev.seal });
+    if (ev.type === 'vanish' || ev.type === 'reappear' || ev.type === 'seal') post({ kuji: 'event', type: ev.type, seal: ev.seal, effect: ev.effect });
   });
   post({ kuji: 'ready' });
   sendAudio();

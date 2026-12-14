@@ -1,6 +1,7 @@
 import { Vision } from '../core/vision.js';
 import { Engine } from '../core/engine.js';
 import { SEALS } from '../core/seals.js';
+import { EFFECTS, SEAL_ACTIONS } from '../core/effects/index.js';
 import { loadSettings, onSettingsChanged } from '../core/settings.js';
 import { AudioDirector } from '../core/audio.js';
 
@@ -25,9 +26,8 @@ function renderSealList(active) {
     const li = document.createElement('li');
     li.dataset.seal = key;
     if (key === active) li.className = 'active';
-    let tag = '';
-    if (key === settings.vanishSeal) tag = 'vanish';
-    if (key === settings.reappearSeal) tag = tag ? 'vanish / reappear' : 'reappear';
+    const action = settings.sealEffects?.[key] ?? 'none';
+    const tag = action === 'none' ? '' : SEAL_ACTIONS[action] ?? action;
     li.innerHTML = `<span class="tag">${tag}</span><b></b><small></small>`;
     li.querySelector('b').textContent = label;
     li.querySelector('small').textContent = hint;
@@ -95,11 +95,25 @@ $('start').onclick = async () => {
   });
 
   for (const id of ['vanish', 'reappear', 'resetBg', 'record']) $(id).disabled = false;
+  document.querySelectorAll('#effectButtons button').forEach((b) => (b.disabled = false));
   status('Ready. Make a seal.');
   requestAnimationFrame(loop);
 };
 
-$('vanish').onclick = () => engine.trigger('vanish');
+// one demo button per effect: vanish, wait, come back
+for (const E of Object.values(EFFECTS)) {
+  const b = document.createElement('button');
+  b.textContent = E.label;
+  b.disabled = true;
+  b.onclick = () => {
+    if (engine.phase !== 'idle') return;
+    engine.trigger('vanish', E.id);
+    setTimeout(() => engine.trigger('reappear', E.id), (E.vanishDur + 1.6) * 1000);
+  };
+  $('effectButtons').appendChild(b);
+}
+
+$('vanish').onclick = () => engine.trigger('vanish', settings.hotkeyEffect);
 $('reappear').onclick = () => engine.trigger('reappear');
 $('resetBg').onclick = () => engine.resetBackground();
 

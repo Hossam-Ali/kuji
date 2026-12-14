@@ -287,6 +287,154 @@ export async function renderReappearSfx() {
   return ctx.startRendering();
 }
 
+// ---------- per-effect sounds ----------
+
+function noiseHit(ctx, out, noise, t, { type = 'lowpass', from = 4000, to = 300, q = 0.7, dur = 0.6, vel = 0.5, attack = 0.01 } = {}) {
+  const n = ctx.createBufferSource();
+  n.buffer = noise;
+  n.loop = true;
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.Q.value = q;
+  f.frequency.setValueAtTime(from, t);
+  f.frequency.exponentialRampToValueAtTime(to, t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vel, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  n.connect(f).connect(g).connect(out);
+  n.start(t, Math.random());
+  n.stop(t + dur + 0.05);
+}
+
+/** Wooden knock: a few inharmonic partials with a fast decay. */
+function knock(ctx, out, t, base = 190, vel = 0.5) {
+  for (const [mult, v, d] of [[1, 1, 0.25], [2.76, 0.45, 0.12], [5.4, 0.2, 0.06]]) {
+    const o = ctx.createOscillator();
+    o.frequency.value = base * mult;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vel * v, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g).connect(out);
+    o.start(t);
+    o.stop(t + d + 0.02);
+  }
+}
+
+function sweep(ctx, out, noise, t, dur, from, to, vel, q = 8) {
+  const n = ctx.createBufferSource();
+  n.buffer = noise;
+  n.loop = true;
+  const f = ctx.createBiquadFilter();
+  f.type = 'bandpass';
+  f.Q.value = q;
+  f.frequency.setValueAtTime(from, t);
+  f.frequency.exponentialRampToValueAtTime(to, t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vel, t + dur * 0.6);
+  g.gain.linearRampToValueAtTime(0, t + dur);
+  n.connect(f).connect(g).connect(out);
+  n.start(t, Math.random());
+  n.stop(t + dur + 0.05);
+}
+
+function rustle(ctx, out, noise, t, dur, vel) {
+  const steps = Math.round(dur * 40);
+  for (let i = 0; i < steps; i++) {
+    const tt = t + (i / steps) * dur + Math.random() * 0.02;
+    const env = Math.sin((i / steps) * Math.PI);
+    noiseHit(ctx, out, noise, tt, { type: 'highpass', from: 2500 + Math.random() * 3000, to: 2000, q: 1, dur: 0.05, vel: vel * env * (0.4 + Math.random() * 0.6), attack: 0.003 });
+  }
+}
+
+async function render(dur, build) {
+  const ctx = new OfflineAudioContext(2, Math.round(SR * dur), SR);
+  const { dry, wet } = bus(ctx);
+  wet.gain.value = 0.5;
+  const noise = noiseBuffer(ctx);
+  build(ctx, dry, wet, noise);
+  return ctx.startRendering();
+}
+
+const SFX = {
+  crows: { vanish: renderVanishSfx, appear: renderReappearSfx },
+  smoke: {
+    vanish: () => render(2, (c, d, w, n) => {
+      noiseHit(c, d, n, 0.1, { from: 2500, to: 200, dur: 0.7, vel: 0.7 });
+      noiseHit(c, w, n, 0.1, { from: 1800, to: 200, dur: 0.9, vel: 0.35 });
+      drum(c, d, n, 0.1, 0.5, 70);
+    }),
+    appear: () => render(2, (c, d, w, n) => {
+      noiseHit(c, d, n, 0.08, { from: 2800, to: 250, dur: 0.6, vel: 0.65 });
+      noiseHit(c, w, n, 0.08, { from: 2000, to: 250, dur: 0.8, vel: 0.3 });
+    }),
+  },
+  logSwap: {
+    vanish: () => render(3, (c, d, w, n) => {
+      noiseHit(c, d, n, 0.1, { from: 2500, to: 200, dur: 0.7, vel: 0.7 });
+      noiseHit(c, w, n, 0.1, { from: 1800, to: 200, dur: 0.9, vel: 0.35 });
+      knock(c, d, 0.95, 170, 0.55); // log hits the ground
+      knock(c, w, 0.95, 170, 0.25);
+      knock(c, d, 1.12, 200, 0.2); // little bounce
+    }),
+    appear: () => render(2, (c, d, w, n) => {
+      noiseHit(c, d, n, 0.08, { from: 2800, to: 250, dur: 0.6, vel: 0.65 });
+    }),
+  },
+  lightning: {
+    vanish: () => render(3, (c, d, w, n) => {
+      for (let i = 0; i < 10; i++) noiseHit(c, d, n, i * 0.03, { type: 'highpass', from: 5000, to: 3000, dur: 0.04, vel: 0.25, attack: 0.002 });
+      noiseHit(c, d, n, 0.32, { type: 'highpass', from: 6000, to: 800, dur: 0.35, vel: 0.8, attack: 0.002 }); // crack
+      noiseHit(c, w, n, 0.36, { from: 400, to: 60, dur: 2.2, vel: 0.6, attack: 0.08 }); // rumble
+      sweep(c, d, n, 0.32, 0.4, 3000, 500, 0.4, 3); // zip away
+    }),
+    appear: () => render(3, (c, d, w, n) => {
+      noiseHit(c, d, n, 0.16, { type: 'highpass', from: 7000, to: 900, dur: 0.4, vel: 0.85, attack: 0.002 });
+      noiseHit(c, w, n, 0.2, { from: 350, to: 50, dur: 2.4, vel: 0.65, attack: 0.1 });
+      drum(c, d, n, 0.18, 0.6, 50);
+    }),
+  },
+  vortex: {
+    vanish: () => render(2.5, (c, d, w, n) => {
+      sweep(c, d, n, 0, 1.3, 200, 2400, 0.7, 6);
+      sweep(c, w, n, 0, 1.3, 150, 1800, 0.35, 4);
+      drum(c, d, n, 1.25, 0.6, 45); // the hole snaps shut
+    }),
+    appear: () => render(2.5, (c, d, w, n) => {
+      sweep(c, d, n, 0, 1.2, 2400, 200, 0.7, 6);
+      sweep(c, w, n, 0, 1.2, 1800, 150, 0.35, 4);
+    }),
+  },
+  leaves: {
+    vanish: () => render(2.5, (c, d, w, n) => {
+      sweep(c, d, n, 0, 1.8, 400, 1500, 0.35, 1.5); // wind
+      rustle(c, d, n, 0.05, 1.6, 0.25);
+      rustle(c, w, n, 0.1, 1.5, 0.12);
+    }),
+    appear: () => render(2.5, (c, d, w, n) => {
+      sweep(c, d, n, 0, 1.7, 1500, 400, 0.35, 1.5);
+      rustle(c, d, n, 0.05, 1.5, 0.25);
+    }),
+  },
+  dust: {
+    vanish: () => render(2.8, (c, d, w, n) => {
+      sweep(c, d, n, 0, 2.2, 3000, 900, 0.3, 1.2); // soft hiss blowing away
+      sweep(c, w, n, 0.2, 2.2, 2200, 600, 0.2, 1);
+    }),
+    appear: () => render(2.5, (c, d, w, n) => {
+      sweep(c, d, n, 0, 1.8, 900, 3000, 0.3, 1.2);
+    }),
+  },
+};
+
+/** Sound for an effect: dir is 'vanish' or 'appear'. */
+export function renderSfx(effectId, dir) {
+  return (SFX[effectId] || SFX.crows)[dir]();
+}
+
+export const SFX_IDS = Object.keys(SFX);
+
 /** Convert an AudioBuffer to transferable PCM. */
 export function toPCM(buf) {
   const channels = [];

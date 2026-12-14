@@ -1,4 +1,4 @@
-import { renderTheme, renderVanishSfx, renderReappearSfx } from './theme.js';
+import { renderTheme, renderSfx, SFX_IDS } from './theme.js';
 import { loadCustomMusic } from './settings.js';
 
 let cachedSfx = null;
@@ -9,10 +9,17 @@ async function decodeDataUrl(dataUrl) {
   return new OfflineAudioContext(2, 1, 44100).decodeAudioData(bytes);
 }
 
-/** @returns {Promise<{music: AudioBuffer|null, vanish: AudioBuffer, reappear: AudioBuffer}>} */
+/** All effect sounds, keyed 'sfx:<effect>:<vanish|appear>'. */
+function loadSfx() {
+  cachedSfx ??= Promise.all(
+    SFX_IDS.flatMap((id) => ['vanish', 'appear'].map(async (dir) => [`sfx:${id}:${dir}`, await renderSfx(id, dir)])),
+  ).then(Object.fromEntries);
+  return cachedSfx;
+}
+
+/** @returns {Promise<Record<string, AudioBuffer|null>>} music + every effect sound */
 export async function loadSoundBank(settings) {
-  cachedSfx ??= Promise.all([renderVanishSfx(), renderReappearSfx()]);
-  const [vanish, reappear] = await cachedSfx;
+  const sfx = await loadSfx();
 
   let music = null;
   if (settings.music === 'custom') {
@@ -29,7 +36,7 @@ export async function loadSoundBank(settings) {
     cachedTheme ??= renderTheme();
     music = await cachedTheme;
   }
-  return { music, vanish, reappear };
+  return { music, ...sfx };
 }
 
 /** Plays the sound bank in response to engine events (used by the Dojo page). */
@@ -64,12 +71,13 @@ export class AudioDirector {
 
   handle(event) {
     if (!this.bank) return;
+    const fx = event.effect || 'crows';
     if (event.type === 'vanish') {
-      if (this.settings.sfx) this.#play(this.bank.vanish);
+      if (this.settings.sfx) this.#play(this.bank[`sfx:${fx}:vanish`]);
       this.stopMusic(0.2);
       this.music = this.#play(this.bank.music, 0.9);
     } else if (event.type === 'reappear') {
-      if (this.settings.sfx) this.#play(this.bank.reappear);
+      if (this.settings.sfx) this.#play(this.bank[`sfx:${fx}:appear`]);
       this.stopMusic(2.5);
     }
   }

@@ -44,7 +44,7 @@
         if (m.kuji === 'ready') this.ready = true;
         else if (m.kuji === 'failed') { this.failed = true; console.warn('[kuji] engine failed:', m.error); }
         else if (m.kuji === 'audio') sound.setPCM(m.name, m.pcm);
-        else if (m.kuji === 'event') sound.handle(m.type);
+        else if (m.kuji === 'event') sound.handle(m.type, m.effect);
         else if (m.kuji === 'result') {
           const res = this.pending.get(m.id);
           if (res) { this.pending.delete(m.id); res(m); }
@@ -117,13 +117,13 @@
       m.src.stop(t + fade + 0.05);
       this.music = null;
     },
-    handle(type) {
+    handle(type, effect = 'crows') {
       if (type === 'vanish') {
-        if (cfg.sfx !== false) this.play('vanish');
+        if (cfg.sfx !== false) this.play(`sfx:${effect}:vanish`);
         this.stopMusic(0.2);
         this.music = this.play('music', 0.9);
       } else if (type === 'reappear') {
-        if (cfg.sfx !== false) this.play('reappear');
+        if (cfg.sfx !== false) this.play(`sfx:${effect}:appear`);
         this.stopMusic(2.5);
       }
     },

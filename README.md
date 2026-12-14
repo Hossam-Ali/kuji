@@ -3,9 +3,10 @@
 <h1 align="center">Kuji</h1>
 <p align="center"><b>Make a hand seal on camera and vanish into a flock of crows, live in your video calls.</b></p>
 
-Kuji is a Chrome extension (Manifest V3) that watches your webcam for ninja-style hand seals. When you hold
-the seal, your body darkens, breaks apart into crows that scatter off-screen, and you're gone: the room behind
-you stays. Show the reappear seal and the crows fly back in and rebuild you.
+Kuji is a Chrome extension (Manifest V3) that watches your webcam for ninja-style hand seals. Each seal
+triggers its own vanishing technique: you can burst into crows, disappear in a cloud of smoke, leave a log behind,
+streak away in a lightning flash, get pulled into a vortex, scatter into a leaf whirlwind or drift away as dust.
+The room behind you stays, and an open palm brings you back.
 
 It runs inside the browser, so it works in **Google Meet, Zoom (web), Microsoft Teams (web), Discord,
 Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't need a virtual-camera driver. It works on Windows, macOS, Linux and ChromeOS.
@@ -15,13 +16,21 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
 
 ## Features
 
-- **Hand-seal triggers.** MediaPipe hand tracking recognizes 5 seals: one-hand seal, two-hand seal, open palm, V sign and fist. Pick which seal vanishes you and which brings you back.
-- **Crow vanish effect.** The silhouette darkens, then a noise-driven dissolve turns your body into procedurally drawn crows and drifting feathers. A few crows have red eyes.
+- **8 hand seals, 7 effects.** MediaPipe hand tracking recognizes 8 seals. Each one can be mapped to any effect, to *reappear* or to nothing.
+- **Mix and match.** While you're hidden, any effect seal brings you back with *its* effect: leave in crows, return in lightning.
+- **Effects** (all drawn procedurally, no image assets):
+  - **Murder of Crows:** you darken, then dissolve into crows and feathers that scatter. They fly back in to rebuild you.
+  - **Smoke Puff:** a cartoon smoke cloud bursts over you; when it clears, you're gone.
+  - **Log Swap:** the same cloud, but a wooden log is left standing where you were, and it topples over.
+  - **Flash Step:** you crackle with electricity, there's a white flash, and you streak away leaving afterimages. On return, a bolt strikes where you stand.
+  - **Vortex:** space twists around your face and you're sucked into a point. It unwinds to bring you back.
+  - **Leaf Whirlwind:** a whirlwind of leaves wraps around you and carries you off.
+  - **Drift Away:** you crumble into specks of your own colours that blow away on the wind.
 - **You actually disappear.** Person segmentation rebuilds the background behind you from what the camera saw, filling any gaps from the surrounding pixels.
 - **Reappear.** Crows fly in from the edges of the frame and land on your silhouette, then you fade back in.
-- **Sound.** An original theme (synthesized flute, choir drone and drums), plus crow calls and wing flutter. Everything is generated in code. You can also play **your own audio file** instead, set the volume, and choose whether only you hear it or the call does too.
+- **Sound.** An original theme (synthesized flute, choir drone and drums), plus its own sound for each effect: crow calls, a smoke poof, a wooden clunk, a thunder crack, a vortex whoosh, rustling leaves and wind. Everything is generated in code. You can also play **your own audio file** instead, set the volume, and choose whether only you hear it or the call does too.
 - **Dojo practice page.** See what the tracker sees, watch a hold-progress ring for each seal, try the effect, and **record clips** (WebM with sound) to share.
-- **Hotkey.** `Alt+Shift+K` vanishes or reappears at any time.
+- **Hotkey.** `Alt+Shift+K` vanishes or reappears at any time, using an effect you choose.
 - **Private by design.** Everything runs locally: the models and runtime ship inside the extension, and no frames leave your machine except the ones the call already sends.
 
 ## Install (developer mode)
@@ -40,27 +49,32 @@ No build step is needed: the MediaPipe runtime and models are already in `vendor
 ## Use it in a call
 
 1. Join a call on one of the supported sites with your camera on. If you were already in the call, turn the camera off and on again.
-2. Hold the **vanish seal** for about half a second (default: *one-hand seal*, index and middle finger raised and pressed together).
-3. Show the **reappear seal** (default: *open palm*), or the vanish seal again, to come back.
+2. Hold any effect seal for about half a second, for example the *one-hand seal* (index and middle finger raised and pressed together) for crows.
+3. Show an **open palm**, or any other effect seal, to come back.
 
 Everyone in the call sees exactly what the Dojo shows.
 
-### Seals
+### Seals and default effects
 
-| Seal | How to make it |
-|---|---|
-| One-hand seal | Index and middle finger raised and pressed together; ring and pinky curled; thumb tucked |
-| Two-hand seal | Both hands together, index and middle fingers of each hand pointing up |
-| Open palm | All five fingers spread, palm to the camera |
-| V sign | Index and middle finger raised and spread apart |
-| Fist | All fingers curled |
+| Seal | How to make it | Default effect |
+|---|---|---|
+| One-hand seal | Index and middle finger raised and pressed together; ring and pinky curled; thumb tucked | Murder of Crows |
+| Two-hand seal | Both hands together, index and middle fingers pointing up | Smoke Puff |
+| Palms together | Both open hands pressed together, fingers up | Log Swap |
+| V sign | Index and middle finger raised and spread apart | Flash Step |
+| Fist | All fingers curled, knuckles to the camera | Vortex |
+| Horns | Index and pinky raised, middle and ring curled | Leaf Whirlwind |
+| Point up | Only the index finger raised | Drift Away |
+| Open palm | All five fingers spread, palm to the camera | Reappear |
+
+Change any of these in the popup. The Dojo has a button for each effect, so you can preview it without making the seal.
 
 **Tips:** light from the front, hold the seal at chest height with fingers up, and lean out of frame for a
 second before your first vanish, so the background behind you is captured cleanly.
 
 ## Settings (toolbar popup)
 
-Turn effects in calls on or off · vanish and reappear seals · hold time · auto-reappear timer · crow count ·
+Turn effects in calls on or off · what each seal does · hotkey effect · hold time · auto-reappear timer · crow count ·
 red eyes · music (built-in, your own file, or none) · crow sounds · volume · *I hear it* · *the call hears it*
 (mixes the sound into your mic; rejoin the call after changing it).
 
@@ -84,7 +98,9 @@ canvas.captureStream() ◄── composited ──   seal classifier → effect 
   debounced hold tracker.
 - `src/core/engine.js` keeps a background plate (real pixels where you are not, with a push-pull fill for the rest),
   dissolves the person mask with value noise, and spawns crows along the dissolve front.
-- `src/core/crows.js` draws the crows and feathers with Canvas 2D paths. No image assets are used.
+- `src/core/effects/` holds one file per effect, all sharing a small interface: `begin`, `visibility`
+  (per-cell person alpha), `onDissolve`, `styleLayer`, `drawPerson`, `drawOver`, `update` and `busy`. To add an effect,
+  write a class and register it in `effects/index.js`.
 
 ## Development
 
@@ -99,7 +115,7 @@ To test the call hook without a real meeting, serve the repo (`python3 -m http.s
 
 ## Roadmap
 
-- More effects: smoke puff, leaf swirl, lightning flash
+- More effects: water ripple, sand swirl, fire burst
 - Seal **sequences** (e.g. three seals in a row) for combo effects
 - Firefox port
 - Chrome Web Store release

@@ -1,45 +1,14 @@
-// The effect engine: takes camera frames, watches for hand seals and renders
-// the "murder of crows" vanish / reappear effect over a reconstructed background.
+// The effect engine: takes camera frames, watches for hand seals, keeps a
+// background plate and runs the active vanish / appear effect over it.
 
 import { classifySeal, SealTracker } from './seals.js';
-import { Flock } from './crows.js';
 import { DEFAULT_SETTINGS } from './settings.js';
+import { EFFECTS } from './effects/index.js';
+import { canvas, smooth } from './effects/base.js';
 
 const MASK_W = 256;
 const MASK_H = 144;
 const HAND_W = 640;
-
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const smooth = (e0, e1, x) => {
-  const t = clamp01((x - e0) / (e1 - e0));
-  return t * t * (3 - 2 * t);
-};
-
-// Timeline (seconds)
-const VANISH = { darkenEnd: 0.35, dissolveStart: 0.2, dissolveEnd: 1.45 };
-const REAPPEAR = { gatherEnd: 1.05, solidStart: 0.6, solidEnd: 1.35, lightEnd: 1.9 };
-
-function canvas(w, h) {
-  const c = new OffscreenCanvas(w, h);
-  return [c, c.getContext('2d', { willReadFrequently: false })];
-}
-
-/** Smooth value noise in [0,1] on a w*h grid. */
-function valueNoise(w, h, cells = 9) {
-  const gw = cells + 2, gh = Math.ceil(cells * (h / w)) + 2;
-  const g = Float32Array.from({ length: gw * gh }, Math.random);
-  const out = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) {
-    const fy = (y / h) * (gh - 2), iy = fy | 0, ty = fy - iy, sy = ty * ty * (3 - 2 * ty);
-    for (let x = 0; x < w; x++) {
-      const fx = (x / w) * (gw - 2), ix = fx | 0, tx = fx - ix, sx = tx * tx * (3 - 2 * tx);
-      const a = g[iy * gw + ix], b = g[iy * gw + ix + 1];
-      const c = g[(iy + 1) * gw + ix], d = g[(iy + 1) * gw + ix + 1];
-      out[y * w + x] = (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
-    }
-  }
-  return out;
-}
 
 export class Engine {
   /**
@@ -50,9 +19,9 @@ export class Engine {
     this.vision = vision;
     this.settings = { ...DEFAULT_SETTINGS, ...settings };
     this.tracker = new SealTracker({ holdMs: this.settings.holdMs });
-    this.flock = new Flock();
-    this.flock.redEyes = this.settings.redEyes;
     this.listeners = new Set();
+    this.MASK_W = MASK_W;
+    this.MASK_H = MASK_H;
 
     [this.handCanvas, this.handCtx] = canvas(HAND_W, 360);
     [this.maskSrc, this.maskSrcCtx] = canvas(MASK_W, MASK_H);
@@ -60,19 +29,23 @@ export class Engine {
     [this.bgMaskCanvas, this.bgMaskCtx] = canvas(MASK_W, MASK_H); // inverse person alpha
     this.maskImg = new ImageData(MASK_W, MASK_H);
     this.bgMaskImg = new ImageData(MASK_W, MASK_H);
+    this.vis = new Float32Array(MASK_W * MASK_H).fill(1);
+    this.prevVis = new Float32Array(MASK_W * MASK_H).fill(1);
     this.mask = null; // latest Float32 person confidence
+    this.colors = null; // RGBA of the frame at mask size (for effects that need it)
 
-    this.phase = 'idle'; // idle | vanishing | hidden | reappearing
+    this.instances = {}; // effect id -> instance (kept so leftovers finish drawing)
+    this.fx = null; // active effect
+    this.phase = 'idle'; // idle | vanishing | hidden | appearing
     this.phaseStart = 0;
     this.frame = 0;
     this.lastNow = 0;
-    this.state = { seal: null, progress: 0, hands: [], phase: 'idle' };
+    this.state = { seal: null, progress: 0, hands: [], phase: 'idle', effect: null };
   }
 
   setSettings(s) {
     this.settings = { ...this.settings, ...s };
     this.tracker.holdMs = this.settings.holdMs;
-    this.flock.redEyes = this.settings.redEyes;
   }
 
   on(fn) {
@@ -95,25 +68,34 @@ export class Engine {
     this.plateReady = false;
   }
 
-  /** Manually trigger: 'vanish' | 'reappear' | 'toggle'. */
-  trigger(action, now = performance.now()) {
-    if (action === 'toggle') action = this.phase === 'idle' || this.phase === 'reappearing' ? 'vanish' : 'reappear';
-    if (action === 'vanish' && (this.phase === 'idle' || this.phase === 'reappearing')) {
+  #effect(id) {
+    const Cls = EFFECTS[id] || EFFECTS.crows;
+    return (this.instances[Cls.id] ??= new Cls());
+  }
+
+  /**
+   * Trigger manually.
+   * @param {'vanish'|'reappear'|'toggle'} action
+   * @param {string} [effectId] effect to use; defaults to the last one (or crows)
+   */
+  trigger(action, effectId, now = performance.now()) {
+    if (typeof effectId === 'number') [now, effectId] = [effectId, undefined];
+    const visible = this.phase === 'idle' || this.phase === 'appearing';
+    if (action === 'toggle') action = visible ? 'vanish' : 'reappear';
+    if (!this.w || !this.mask) return;
+
+    if (action === 'vanish' && visible) {
+      const id = effectId || this.settings.hotkeyEffect || 'crows';
+      this.fx = this.#effect(id);
+      this.prevVis.fill(1);
       this.#setPhase('vanishing', now);
-      this.noise = valueNoise(MASK_W, MASK_H);
-      // Top of the body goes a little earlier, like the crows are lifting off.
-      for (let y = 0; y < MASK_H; y++) {
-        for (let x = 0; x < MASK_W; x++) {
-          const i = y * MASK_W + x;
-          this.noise[i] = clamp01(this.noise[i] * 0.78 + (y / MASK_H) * 0.22);
-        }
-      }
-      this.prevVis = new Float32Array(MASK_W * MASK_H).fill(1);
-      this.#emit('vanish');
-    } else if (action === 'reappear' && (this.phase === 'hidden' || this.phase === 'vanishing')) {
-      this.#setPhase('reappearing', now);
-      this.#spawnGatherers();
-      this.#emit('reappear');
+      this.fx.begin?.(this, false);
+      this.#emit('vanish', { effect: this.fx.constructor.id });
+    } else if (action === 'reappear' && !visible) {
+      this.fx = this.#effect(effectId || this.fx?.constructor.id || 'crows');
+      this.#setPhase('appearing', now);
+      this.fx.begin?.(this, true);
+      this.#emit('reappear', { effect: this.fx.constructor.id });
     }
   }
 
@@ -121,7 +103,8 @@ export class Engine {
     this.phase = p;
     this.phaseStart = now;
     this.state.phase = p;
-    this.#emit('phase', { phase: p });
+    this.state.effect = this.fx?.constructor.id ?? null;
+    this.#emit('phase', { phase: p, effect: this.state.effect });
   }
 
   /**
@@ -147,42 +130,58 @@ export class Engine {
     this.state.progress = t.progress;
     if (t.fired) this.#onSeal(t.fired, now);
 
-    // Auto reappear
     const s = this.settings;
     if (this.phase === 'hidden' && s.autoReappearSec > 0 && now - this.phaseStart > s.autoReappearSec * 1000) {
-      this.trigger('reappear', now);
+      this.trigger('reappear', undefined, now);
     }
 
-    // 2. Person mask (needed for the effect, and to keep the background plate fresh)
-    const busy = this.phase !== 'idle' || this.flock.alive > 0;
+    // 2. Person mask (needed for effects, and to keep the background plate fresh)
+    const leftovers = Object.values(this.instances).some((fx) => fx.busy?.());
+    const busy = this.phase !== 'idle' || leftovers;
     if (busy || this.frame % 3 === 0 || !this.plateReady) {
       this.maskSrcCtx.drawImage(source, 0, 0, MASK_W, MASK_H);
       const m = this.vision.segment(this.maskSrc, now);
       if (m) this.mask = m;
+      if (busy) this.colors = this.maskSrcCtx.getImageData(0, 0, MASK_W, MASK_H).data;
+      if (this.mask) this.#updatePlate(source);
     }
-    if (this.mask && (busy || this.frame % 3 === 0 || !this.plateReady)) this.#updatePlate(source);
 
     // 3. Phase timeline
-    const el = (now - this.phaseStart) / 1000;
-    if (this.phase === 'vanishing' && el > VANISH.dissolveEnd + 0.1) this.#setPhase('hidden', now);
-    if (this.phase === 'reappearing' && el > REAPPEAR.lightEnd) this.#setPhase('idle', now);
+    const Fx = this.fx?.constructor;
+    let el = (now - this.phaseStart) / 1000;
+    if (this.phase === 'vanishing' && el > Fx.vanishDur) { this.#setPhase('hidden', now); el = 0; }
+    if (this.phase === 'appearing' && el > Fx.appearDur) { this.#setPhase('idle', now); el = 0; }
 
-    this.flock.update(dt, w, h);
+    for (const fx of Object.values(this.instances)) fx.update?.(dt, this);
 
     if (!busy || !this.mask) return { passthrough: true, state: this.state };
 
     // 4. Composite
-    this.#composite(source, el, dt);
+    const dur = this.phase === 'appearing' ? Fx?.appearDur : Fx?.vanishDur;
+    const st = {
+      phase: this.phase,
+      appearing: this.phase === 'appearing',
+      el,
+      t: this.phase === 'hidden' ? 1 : this.phase === 'idle' ? 1 : Math.min(1, el / (dur || 1)),
+      dt,
+    };
+    this.#composite(source, st);
     return { passthrough: false, canvas: this.out, state: this.state };
   }
 
   #onSeal(seal, now) {
     const s = this.settings;
     this.#emit('seal', { seal });
-    const idle = this.phase === 'idle' || this.phase === 'reappearing';
-    if (idle && seal === s.vanishSeal) this.trigger('vanish', now);
-    else if (!idle && (seal === s.reappearSeal || (s.sameSealToggles && seal === s.vanishSeal))) {
-      this.trigger('reappear', now);
+    const action = s.sealEffects?.[seal] ?? 'none';
+    if (action === 'none') return;
+    const visible = this.phase === 'idle' || this.phase === 'appearing';
+    if (action === 'reappear') {
+      if (!visible) this.trigger('reappear', undefined, now);
+    } else if (visible) {
+      this.trigger('vanish', action, now);
+    } else if (s.anySealReappears) {
+      // while hidden, any effect seal brings you back, using that seal's effect
+      this.trigger('reappear', action, now);
     }
   }
 
@@ -251,111 +250,102 @@ export class Engine {
     }
   }
 
-  #composite(source, el, dt) {
+  #composite(source, st) {
     const { w, h } = this;
     const O = this.outCtx;
+    const fx = this.fx;
     O.globalCompositeOperation = 'copy'; // never let a previous frame bleed through
     O.drawImage(this.plate, 0, 0);
     O.globalCompositeOperation = 'source-over';
 
-    let darkness = 0;
-    let visibility = 1; // 1 = fully there
-    if (this.phase === 'vanishing') {
-      darkness = 0.88 * smooth(0, VANISH.darkenEnd, el);
-      visibility = 1 - smooth(VANISH.dissolveStart, VANISH.dissolveEnd, el);
-    } else if (this.phase === 'hidden') {
-      visibility = 0;
-      darkness = 0.88;
-    } else if (this.phase === 'reappearing') {
-      visibility = smooth(REAPPEAR.solidStart, REAPPEAR.solidEnd, el);
-      darkness = 0.88 * (1 - smooth(REAPPEAR.solidEnd, REAPPEAR.lightEnd, el));
-    }
+    // Person visibility per mask cell
+    const vis = this.vis;
+    if (st.phase === 'hidden') vis.fill(0);
+    else if (st.phase === 'idle' || !fx) vis.fill(1);
+    else fx.visibility(vis, st, this);
 
-    // Person alpha = segmentation * dissolve
-    const m = this.mask, img = this.maskImg.data, noise = this.noise;
-    const thr = 1 - visibility; // pixels whose noise is below thr are gone
-    const spawn = this.phase === 'vanishing';
-    const center = spawn ? this.#personCenter() : null;
-    const crowBudget = Math.round(this.settings.crowCount * dt * 1.3);
-    let crowsLeft = crowBudget, feathersLeft = 4;
+    const m = this.mask, img = this.maskImg.data;
+    const gone = [];
+    const vanishing = st.phase === 'vanishing';
+    let any = false;
     for (let i = 0; i < m.length; i++) {
       const person = smooth(0.35, 0.65, m[i]);
-      let vis = 1;
-      if (noise && visibility < 1) vis = smooth(thr - 0.04, thr + 0.04, noise[i]);
-      img[i * 4 + 3] = 255 * person * vis;
-      if (spawn && person > 0.5 && this.prevVis[i] > 0.5 && vis <= 0.5) {
-        const x = ((i % MASK_W) + 0.5) * (w / MASK_W);
-        const y = (((i / MASK_W) | 0) + 0.5) * (h / MASK_H);
-        if (crowsLeft > 0 && Math.random() < 0.08) {
-          this.flock.spawnFleeing(x, y, center, h);
-          crowsLeft--;
-        } else if (feathersLeft > 0 && Math.random() < 0.02) {
-          this.flock.spawnFeather(x, y, h);
-          feathersLeft--;
-        }
-      }
-      if (spawn) this.prevVis[i] = vis;
+      const a = person * vis[i];
+      img[i * 4 + 3] = 255 * a;
+      if (a > 0.004) any = true;
+      if (vanishing && person > 0.5 && this.prevVis[i] > 0.5 && vis[i] <= 0.5) gone.push(i);
+      this.prevVis[i] = vis[i];
     }
+    if (gone.length && fx?.onDissolve) fx.onDissolve(gone, st, this);
     this.maskCtx.putImageData(this.maskImg, 0, 0);
 
-    if (visibility > 0) {
+    for (const other of Object.values(this.instances)) if (other !== fx) other.drawUnder?.(O, st, this);
+    fx?.drawUnder?.(O, st, this);
+
+    if (any) {
       const L = this.layerCtx;
       L.globalCompositeOperation = 'copy';
       L.drawImage(source, 0, 0, w, h);
       L.globalCompositeOperation = 'destination-in';
       L.drawImage(this.maskCanvas, 0, 0, w, h);
-      if (darkness > 0) {
-        L.globalCompositeOperation = 'source-atop';
-        L.fillStyle = `rgba(6,4,10,${darkness})`;
-        L.fillRect(0, 0, w, h);
-      }
       L.globalCompositeOperation = 'source-over';
-      O.drawImage(this.layer, 0, 0);
+      if (st.phase !== 'idle') fx?.styleLayer?.(L, st, this);
+      if (st.phase !== 'idle' && fx?.drawPerson) fx.drawPerson(O, this.layer, st, this);
+      else O.drawImage(this.layer, 0, 0);
+    } else if (fx?.drawPerson && st.phase !== 'idle') {
+      fx.drawPerson(O, this.layer, st, this);
     }
 
-    // Vignette while the jutsu is active
-    const v = this.phase === 'hidden' ? 0.25 : this.phase === 'vanishing'
-      ? 0.25 * smooth(0, 0.4, el)
-      : 0.25 * (1 - smooth(1.0, REAPPEAR.lightEnd, el));
-    if (v > 0.01) {
-      const g = O.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, Math.hypot(w, h) * 0.6);
-      g.addColorStop(0, 'rgba(0,0,0,0)');
-      g.addColorStop(1, `rgba(10,0,4,${v * 2.4})`);
-      O.fillStyle = g;
-      O.fillRect(0, 0, w, h);
-    }
-
-    this.flock.draw(O);
+    // leftovers of earlier effects (e.g. crows still flying) under the active one
+    for (const other of Object.values(this.instances)) if (other !== fx && other.busy?.()) other.drawOver?.(O, { ...st, phase: 'idle' }, this);
+    fx?.drawOver?.(O, st, this);
   }
 
-  #personCenter() {
-    const m = this.mask;
-    let sx = 0, sy = 0, n = 0;
-    for (let y = 0; y < MASK_H; y += 4) {
-      for (let x = 0; x < MASK_W; x += 4) {
-        if (m[y * MASK_W + x] > 0.5) { sx += x; sy += y; n++; }
-      }
-    }
-    if (!n) return { x: this.w / 2, y: this.h / 2 };
-    return { x: (sx / n) * (this.w / MASK_W), y: (sy / n) * (this.h / MASK_H) };
+  // ---------- helpers for effects ----------
+
+  cellToPx(i, jitter = false) {
+    const x = (i % MASK_W) + (jitter ? Math.random() : 0.5);
+    const y = ((i / MASK_W) | 0) + (jitter ? Math.random() : 0.5);
+    return [x * (this.w / MASK_W), y * (this.h / MASK_H)];
   }
 
-  #spawnGatherers() {
+  personCells(threshold = 0.5, step = 1) {
+    const out = [];
     const m = this.mask;
-    const pts = [];
+    if (!m) return out;
+    for (let y = 0; y < MASK_H; y += step) {
+      for (let x = 0; x < MASK_W; x += step) if (m[y * MASK_W + x] > threshold) out.push(y * MASK_W + x);
+    }
+    return out;
+  }
+
+  personPoints(step = 3, threshold = 0.6) {
+    const pts = this.personCells(threshold, step).map((i) => this.cellToPx(i));
+    return pts.length ? pts : [[this.w / 2, this.h * 0.55]];
+  }
+
+  personCenter() {
+    const b = this.personBounds();
+    return { x: b.cx, y: b.cy };
+  }
+
+  /** Bounding box of the person in output pixels (falls back to a centred box). */
+  personBounds() {
+    const m = this.mask;
+    let x0 = MASK_W, y0 = MASK_H, x1 = -1, y1 = -1, sx = 0, sy = 0, n = 0;
     if (m) {
-      for (let y = 0; y < MASK_H; y += 3) {
-        for (let x = 0; x < MASK_W; x += 3) {
-          if (m[y * MASK_W + x] > 0.6) pts.push([(x + 0.5) * (this.w / MASK_W), (y + 0.5) * (this.h / MASK_H)]);
+      for (let y = 0; y < MASK_H; y += 2) {
+        for (let x = 0; x < MASK_W; x += 2) {
+          if (m[y * MASK_W + x] > 0.5) {
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+            sx += x; sy += y; n++;
+          }
         }
       }
     }
-    if (!pts.length) pts.push([this.w / 2, this.h * 0.55]);
-    const n = Math.round(this.settings.crowCount * 0.8);
-    for (let i = 0; i < n; i++) {
-      const [x, y] = pts[(Math.random() * pts.length) | 0];
-      this.flock.spawnGathering(x, y, this.w, this.h, Math.random() * 0.45);
-    }
+    const kx = this.w / MASK_W, ky = this.h / MASK_H;
+    if (!n) return { x: this.w * 0.3, y: this.h * 0.2, w: this.w * 0.4, h: this.h * 0.8, cx: this.w / 2, cy: this.h * 0.6 };
+    return { x: x0 * kx, y: y0 * ky, w: (x1 - x0 + 1) * kx, h: (y1 - y0 + 1) * ky, cx: (sx / n) * kx, cy: (sy / n) * ky };
   }
 
   /** Forget the background plate (e.g. after the camera moved). */
