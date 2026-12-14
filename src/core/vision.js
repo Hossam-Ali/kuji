@@ -5,6 +5,21 @@ import { FilesetResolver, HandLandmarker, ImageSegmenter } from '../../vendor/me
 
 const root = new URL('../../', import.meta.url).href;
 
+// MediaPipe's WASM prints its internal glog lines ("I1214 …", "W1214 … OpenGL error
+// checking is disabled", "… NORM_RECT without IMAGE_DIMENSIONS …") via console.log/warn.
+// They are harmless, but Chrome lists every warning on the extension's Errors page.
+// Drop info/warning lines; keep MediaPipe's real errors ("E…"/"F…") and everything else.
+const GLOG_NOISE = /^[IW]\d{4} \d{2}:\d{2}:\d{2}\.\d+ +\d+ [\w.]+:\d+\]/;
+const QUIET = /^Graph successfully started running\.?$/;
+for (const level of ['log', 'info', 'warn']) {
+  const original = console[level].bind(console);
+  console[level] = (...args) => {
+    const first = typeof args[0] === 'string' ? args[0] : '';
+    if (GLOG_NOISE.test(first) || QUIET.test(first)) return;
+    original(...args);
+  };
+}
+
 async function create(Task, fileset, options) {
   try {
     return await Task.createFromOptions(fileset, {
