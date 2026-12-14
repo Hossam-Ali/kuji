@@ -3,14 +3,15 @@ export const DEFAULT_SETTINGS = {
   // what each seal does: an effect id, 'reappear' or 'none'
   sealEffects: {
     twoFinger: 'crows',
-    thumbsUp: 'smoke',
-    threeFingers: 'logSwap',
+    thumbsUp: 'logSwap',
+    threeFingers: 'none',
     vSign: 'lightning',
     fist: 'vortex',
     horns: 'leaves',
     point: 'dust',
     openPalm: 'reappear',
   },
+  mapVersion: 2, // bump when the default seal -> effect map changes
   hand: 'right', // which hand makes seals: right | left | any
   anySealReappears: true, // while hidden, any effect seal brings you back with that effect
   hotkeyEffect: 'crows',
@@ -28,6 +29,13 @@ export const DEFAULT_SETTINGS = {
 export async function loadSettings() {
   if (typeof chrome === 'undefined' || !chrome.storage) return { ...DEFAULT_SETTINGS };
   const s = await chrome.storage.sync.get(DEFAULT_SETTINGS);
+  if (s.mapVersion !== DEFAULT_SETTINGS.mapVersion) {
+    // the default map changed (e.g. Smoke Puff removed): start from the new one
+    s.sealEffects = { ...DEFAULT_SETTINGS.sealEffects };
+    s.mapVersion = DEFAULT_SETTINGS.mapVersion;
+    if (s.hotkeyEffect === 'smoke') s.hotkeyEffect = 'crows';
+    chrome.storage.sync.set({ sealEffects: s.sealEffects, mapVersion: s.mapVersion, hotkeyEffect: s.hotkeyEffect });
+  }
   return { ...DEFAULT_SETTINGS, ...s, sealEffects: { ...DEFAULT_SETTINGS.sealEffects, ...s.sealEffects } };
 }
 

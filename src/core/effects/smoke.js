@@ -1,4 +1,4 @@
-// A cartoon smoke cloud bursts over you; when it clears you're gone.
+// Cartoon smoke cloud used by Log Swap (the puff hides the swap). Not offered on its own.
 // LogSwap: same cloud, but a wooden log is left standing where you were, then topples over.
 import { rand, smooth, uniform, easeOutBack, TAU } from './base.js';
 

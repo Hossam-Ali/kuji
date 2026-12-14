@@ -359,17 +359,6 @@ async function render(dur, build) {
 
 const SFX = {
   crows: { vanish: renderVanishSfx, appear: renderReappearSfx },
-  smoke: {
-    vanish: () => render(2, (c, d, w, n) => {
-      noiseHit(c, d, n, 0.1, { from: 2500, to: 200, dur: 0.7, vel: 0.7 });
-      noiseHit(c, w, n, 0.1, { from: 1800, to: 200, dur: 0.9, vel: 0.35 });
-      drum(c, d, n, 0.1, 0.5, 70);
-    }),
-    appear: () => render(2, (c, d, w, n) => {
-      noiseHit(c, d, n, 0.08, { from: 2800, to: 250, dur: 0.6, vel: 0.65 });
-      noiseHit(c, w, n, 0.08, { from: 2000, to: 250, dur: 0.8, vel: 0.3 });
-    }),
-  },
   logSwap: {
     vanish: () => render(3, (c, d, w, n) => {
       noiseHit(c, d, n, 0.1, { from: 2500, to: 200, dur: 0.7, vel: 0.7 });

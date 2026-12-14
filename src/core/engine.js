@@ -5,10 +5,12 @@ import { classifySeal, SealTracker } from './seals.js';
 import { DEFAULT_SETTINGS } from './settings.js';
 import { EFFECTS } from './effects/index.js';
 import { canvas, smooth } from './effects/base.js';
+import { fillRoom } from './roomfill.js';
 
 const MASK_W = 256;
 const MASK_H = 144;
 const HAND_W = 640;
+const STABLE = 5; // updates a cell must stay person-free and unchanged before it counts as room
 
 export class Engine {
   /**
@@ -63,9 +65,15 @@ export class Engine {
     this.h = h;
     [this.out, this.outCtx] = canvas(w, h);
     [this.plate, this.plateCtx] = canvas(w, h);
+    [this.fillCanvas, this.fillCtx] = canvas(w, h);
     [this.layer, this.layerCtx] = canvas(w, h);
     this.handCanvas.height = Math.round(HAND_W * (h / w));
     this.plateReady = false;
+    this.plateInit = false;
+    this.fillReady = false;
+    this.known?.fill(0);
+    this.stable?.fill(0);
+    this.knownVersion = (this.knownVersion || 0) + 1;
   }
 
   #effect(id) {
@@ -87,6 +95,7 @@ export class Engine {
     if (action === 'vanish' && visible) {
       const id = effectId || this.settings.hotkeyEffect || 'crows';
       this.fx = this.#effect(id);
+      this.#requestFill(now, true);
       this.prevVis.fill(1);
       this.#setPhase('vanishing', now);
       this.fx.begin?.(this, false);
@@ -150,6 +159,9 @@ export class Engine {
       if (m) this.mask = m;
       if (busy) this.colors = this.maskSrcCtx.getImageData(0, 0, MASK_W, MASK_H).data;
       if (this.mask) this.#updatePlate(source);
+    }
+    if (this.knownVersion !== this.fillVersion ? now - (this.fillAt || 0) > (busy ? 400 : 1500) : now - (this.fillAt || 0) > 5000) {
+      this.#requestFill(now);
     }
 
     // 3. Phase timeline
@@ -230,21 +242,59 @@ export class Engine {
     return n / this.known.length;
   }
 
-  /** Keep a background plate: real pixels where no person is, inpainted elsewhere. */
+  /** Mark the tracked hands and forearms as "person", even where segmentation misses them. */
+  #markHands(d) {
+    const kx = MASK_W / this.w, ky = MASK_H / this.h;
+    for (const { points: lm } of this.state.hands || []) {
+      if (!lm?.length) continue;
+      const palm = Math.hypot(lm[9].x - lm[0].x, lm[9].y - lm[0].y);
+      const r = Math.max(2, palm * 0.9 * kx);
+      // the forearm runs from the wrist away from the fingers
+      const fx = lm[0].x - lm[9].x, fy = lm[0].y - lm[9].y;
+      const pts = [...lm, ...[0.8, 1.6, 2.4].map((k) => ({ x: lm[0].x + fx * k, y: lm[0].y + fy * k }))];
+      for (const p of pts) {
+        const cx = p.x * kx, cy = p.y * ky;
+        for (let y = Math.max(0, (cy - r) | 0); y <= Math.min(MASK_H - 1, cy + r); y++) {
+          for (let x = Math.max(0, (cx - r) | 0); x <= Math.min(MASK_W - 1, cx + r); x++) {
+            if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) d[y * MASK_W + x] = 1;
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * Learn the empty room. A cell only counts as "room" once it has been clearly
+   * person-free AND unchanged for several updates in a row, so clothes, arms and
+   * hands that the segmenter briefly misses are never baked into the background.
+   */
   #updatePlate(source) {
     const { w, h } = this;
-    const m = this.mask, img = this.bgMaskImg.data;
-    const known = (this.known ??= new Uint8Array(MASK_W * MASK_H));
+    const m = this.mask, img = this.bgMaskImg.data, n = m.length;
+    const known = (this.known ??= new Uint8Array(n));
+    const stable = (this.stable ??= new Uint8Array(n));
+    const cols = this.maskSrcCtx.getImageData(0, 0, MASK_W, MASK_H).data;
+    const prev = this.prevCols;
+    this.prevCols = cols;
+    const P = this.plateCtx;
+    if (!this.plateInit) {
+      P.globalCompositeOperation = 'copy';
+      P.drawImage(source, 0, 0, w, h);
+      P.globalCompositeOperation = 'source-over';
+      this.plateInit = true;
+    }
 
     // Nobody in frame? Then the whole frame is the empty room: take it as-is.
     let personCells = 0;
-    for (let i = 0; i < m.length; i++) if (m[i] > 0.5) personCells++;
-    this.emptyFrames = personCells < m.length * 0.002 ? (this.emptyFrames || 0) + 1 : 0;
+    for (let i = 0; i < n; i++) if (m[i] > 0.5) personCells++;
+    this.emptyFrames = personCells < n * 0.002 ? (this.emptyFrames || 0) + 1 : 0;
     if (this.emptyFrames >= 3) {
-      this.plateCtx.globalCompositeOperation = 'copy';
-      this.plateCtx.drawImage(source, 0, 0, w, h);
-      this.plateCtx.globalCompositeOperation = 'source-over';
+      P.globalCompositeOperation = 'copy';
+      P.drawImage(source, 0, 0, w, h);
+      P.globalCompositeOperation = 'source-over';
+      if (known.some((k) => !k)) this.knownVersion++;
       known.fill(1);
+      stable.fill(255);
       this.plateReady = true;
       if (this.wantEmptyRoom) {
         this.wantEmptyRoom = false;
@@ -254,66 +304,74 @@ export class Engine {
     }
 
     const d = this.#dilatedMask();
-    for (let i = 0; i < m.length; i++) {
-      // anything even faintly "person" (after growing the mask) is off limits
-      const bg = 1 - smooth(0.04, 0.2, d[i]);
-      img[i * 4 + 3] = 255 * bg;
-      if (bg > 0.98) known[i] = 1;
+    this.#markHands(d);
+    let gained = 0;
+    for (let i = 0; i < n; i++) {
+      let calm = true;
+      if (prev) {
+        const I = i * 4;
+        calm = Math.abs(cols[I] - prev[I]) + Math.abs(cols[I + 1] - prev[I + 1]) + Math.abs(cols[I + 2] - prev[I + 2]) < 36;
+      }
+      const s = d[i] < 0.04 && calm ? Math.min(255, stable[i] + 1) : 0;
+      stable[i] = s;
+      if (s >= STABLE && !known[i]) { known[i] = 1; gained++; }
+      img[i * 4 + 3] = s >= 2 ? 255 : 0;
     }
+    if (gained) { this.knownVersion++; this.plateReady = true; }
     this.bgMaskCtx.putImageData(this.bgMaskImg, 0, 0);
 
-    // background-only pixels of the current frame
+    // fresh room pixels where the room is calm and visible
     const L = this.layerCtx;
     L.globalCompositeOperation = 'copy';
     L.drawImage(source, 0, 0, w, h);
     L.globalCompositeOperation = 'destination-in';
     L.drawImage(this.bgMaskCanvas, 0, 0, w, h);
     L.globalCompositeOperation = 'source-over';
+    P.globalAlpha = 0.5;
+    P.drawImage(this.layer, 0, 0);
+    P.globalAlpha = 1;
+  }
 
-    const P = this.plateCtx;
-    if (!this.plateReady) {
-      // Push-pull fill: each pyramid level keeps its real background pixels and
-      // fills its holes from the coarser (already hole-free) level below it,
-      // so the area behind the person is smeared in from its surroundings.
-      // Halve step by step so every level is a true average of the one above.
-      const levels = [this.layer];
-      while (levels.at(-1).width > 4 && levels.at(-1).height > 4) {
-        const prev = levels.at(-1);
-        const [c, cx] = canvas(Math.max(1, prev.width >> 1), Math.max(1, prev.height >> 1));
-        cx.drawImage(prev, 0, 0, c.width, c.height);
-        levels.push(c);
+  /** Rebuild the texture for never-seen parts of the room, in a worker when possible. */
+  #requestFill(now, force = false) {
+    if (!this.known || !this.plateInit || (this.fillBusy && !force)) return;
+    if (this.fillBusy) { this.fillAgain = true; return; }
+    const { w, h } = this;
+    this.fillBusy = true;
+    this.fillAt = now;
+    this.fillVersion = this.knownVersion;
+    const id = (this.fillId = (this.fillId || 0) + 1);
+    const src = this.plateCtx.getImageData(0, 0, w, h).data;
+    const known = this.known.slice();
+    const done = (out, ow, oh) => {
+      this.fillBusy = false;
+      if (ow === this.w && oh === this.h) {
+        if (out) {
+          this.fillCtx.putImageData(new ImageData(out, ow, oh), 0, 0);
+          this.fillReady = true;
+        } else {
+          this.fillCtx.clearRect(0, 0, ow, oh);
+          this.fillReady = false;
+        }
       }
-      // Average colour of the visible background (un-premultiplied) as the base.
-      const top = levels.at(-1);
-      const px = top.getContext('2d').getImageData(0, 0, top.width, top.height).data;
-      let r = 0, g = 0, b = 0, a = 0;
-      for (let i = 0; i < px.length; i += 4) {
-        const al = px[i + 3];
-        r += px[i] * al; g += px[i + 1] * al; b += px[i + 2] * al; a += al;
+      if (this.fillAgain) { this.fillAgain = false; this.#requestFill(performance.now()); }
+    };
+    if (this.fillWorker === undefined) {
+      try {
+        this.fillWorker = new Worker(new URL('./roomfill-worker.js', import.meta.url), { type: 'module' });
+        this.fillWorker.onmessage = ({ data }) => {
+          if (data.id === this.fillId) done(data.out && new Uint8ClampedArray(data.out), data.w, data.h);
+          else this.fillBusy = false;
+        };
+        this.fillWorker.onerror = () => { this.fillWorker = null; this.fillBusy = false; };
+      } catch {
+        this.fillWorker = null;
       }
-      const [base, bctx] = canvas(top.width, top.height);
-      bctx.fillStyle = a ? `rgb(${r / a | 0},${g / a | 0},${b / a | 0})` : '#202020';
-      bctx.fillRect(0, 0, base.width, base.height);
-      let filled = base;
-      for (let i = levels.length - 1; i >= 1; i--) {
-        const lv = levels[i];
-        const [tmp, tctx] = canvas(lv.width, lv.height);
-        tctx.drawImage(lv, 0, 0);
-        tctx.globalCompositeOperation = 'destination-over';
-        tctx.drawImage(filled, 0, 0, tmp.width, tmp.height);
-        filled = tmp;
-      }
-      P.globalCompositeOperation = 'copy';
-      P.filter = 'blur(6px)';
-      P.drawImage(filled, 0, 0, w, h);
-      P.filter = 'none';
-      P.globalCompositeOperation = 'source-over';
-      P.drawImage(this.layer, 0, 0);
-      this.plateReady = true;
+    }
+    if (this.fillWorker) {
+      this.fillWorker.postMessage({ id, src: src.buffer, w, h, known: known.buffer, gw: MASK_W, gh: MASK_H }, [src.buffer, known.buffer]);
     } else {
-      P.globalAlpha = 0.35;
-      P.drawImage(this.layer, 0, 0);
-      P.globalAlpha = 1;
+      done(fillRoom(src, w, h, known, MASK_W, MASK_H), w, h);
     }
   }
 
@@ -324,6 +382,7 @@ export class Engine {
     O.globalCompositeOperation = 'copy'; // never let a previous frame bleed through
     O.drawImage(this.plate, 0, 0);
     O.globalCompositeOperation = 'source-over';
+    if (this.fillReady) O.drawImage(this.fillCanvas, 0, 0); // never-seen parts of the room
 
     // Person visibility per mask cell
     const vis = this.vis;
@@ -418,6 +477,11 @@ export class Engine {
   /** Forget the background plate (e.g. after the camera moved). */
   resetBackground() {
     this.plateReady = false;
+    this.plateInit = false;
+    this.fillReady = false;
+    this.fillCtx?.clearRect(0, 0, this.w, this.h);
+    this.stable?.fill(0);
+    this.knownVersion = (this.knownVersion || 0) + 1;
     this.known?.fill(0);
   }
 }
