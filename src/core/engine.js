@@ -24,7 +24,7 @@ export class Engine {
     this.MASK_H = MASK_H;
 
     [this.handCanvas, this.handCtx] = canvas(HAND_W, 360);
-    [this.maskSrc, this.maskSrcCtx] = canvas(MASK_W, MASK_H);
+    [this.maskSrc, this.maskSrcCtx] = canvas(MASK_W, MASK_H, { read: true }); // dust reads its colours
     [this.maskCanvas, this.maskCtx] = canvas(MASK_W, MASK_H); // person alpha * visibility
     [this.bgMaskCanvas, this.bgMaskCtx] = canvas(MASK_W, MASK_H); // inverse person alpha
     this.maskImg = new ImageData(MASK_W, MASK_H);
@@ -121,11 +121,17 @@ export class Engine {
     // 1. Hands -> seals
     const hc = this.handCanvas;
     this.handCtx.drawImage(source, 0, 0, hc.width, hc.height);
-    const norm = this.vision.detectHands(hc, now);
-    const hands = norm.map((lm) => lm.map((p) => ({ x: p.x * w, y: p.y * h })));
+    const detected = this.vision.detectHands(hc, now).map(({ landmarks, side }) => ({
+      side,
+      points: landmarks.map((p) => ({ x: p.x * w, y: p.y * h })),
+    }));
+    // Only the chosen hand makes seals (right by default); the other is ignored.
+    const want = this.settings.hand || 'right';
+    for (const d of detected) d.used = want === 'any' || d.side === want;
+    const hands = detected.filter((d) => d.used).map((d) => d.points);
     const seal = classifySeal(hands);
     const t = this.tracker.update(seal, now);
-    this.state.hands = hands;
+    this.state.hands = detected; // [{points, side, used}]
     this.state.seal = t.seal;
     this.state.progress = t.progress;
     if (t.fired) this.#onSeal(t.fired, now);
@@ -185,13 +191,74 @@ export class Engine {
     }
   }
 
+  /**
+   * Grow the person mask by DILATE cells (max filter) so hair, edges, motion blur
+   * and one frame of segmentation lag are never learned into the background.
+   */
+  #dilatedMask() {
+    const m = this.mask, W = MASK_W, H = MASK_H, R = 6;
+    const tmp = (this.dilTmp ??= new Float32Array(W * H));
+    const out = (this.dilOut ??= new Float32Array(W * H));
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        let v = 0;
+        for (let k = Math.max(0, x - R), e = Math.min(W - 1, x + R); k <= e; k++) if (m[row + k] > v) v = m[row + k];
+        tmp[row + x] = v;
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      for (let y = 0; y < H; y++) {
+        let v = 0;
+        for (let k = Math.max(0, y - R), e = Math.min(H - 1, y + R); k <= e; k++) if (tmp[k * W + x] > v) v = tmp[k * W + x];
+        out[y * W + x] = v;
+      }
+    }
+    return out;
+  }
+
+  /** Ask for the empty room: the next frames with nobody in them become the background. */
+  captureEmptyRoom() {
+    this.wantEmptyRoom = true;
+  }
+
+  /** Fraction of the frame where the real empty room has been seen (0..1). */
+  get backgroundLearned() {
+    if (!this.known) return 0;
+    let n = 0;
+    for (let i = 0; i < this.known.length; i++) n += this.known[i];
+    return n / this.known.length;
+  }
+
   /** Keep a background plate: real pixels where no person is, inpainted elsewhere. */
   #updatePlate(source) {
     const { w, h } = this;
     const m = this.mask, img = this.bgMaskImg.data;
+    const known = (this.known ??= new Uint8Array(MASK_W * MASK_H));
+
+    // Nobody in frame? Then the whole frame is the empty room: take it as-is.
+    let personCells = 0;
+    for (let i = 0; i < m.length; i++) if (m[i] > 0.5) personCells++;
+    this.emptyFrames = personCells < m.length * 0.002 ? (this.emptyFrames || 0) + 1 : 0;
+    if (this.emptyFrames >= 3) {
+      this.plateCtx.globalCompositeOperation = 'copy';
+      this.plateCtx.drawImage(source, 0, 0, w, h);
+      this.plateCtx.globalCompositeOperation = 'source-over';
+      known.fill(1);
+      this.plateReady = true;
+      if (this.wantEmptyRoom) {
+        this.wantEmptyRoom = false;
+        this.#emit('emptyRoom');
+      }
+      return;
+    }
+
+    const d = this.#dilatedMask();
     for (let i = 0; i < m.length; i++) {
-      // dilate-ish: treat anything that is even slightly "person" as person
-      img[i * 4 + 3] = 255 * (1 - smooth(0.12, 0.45, m[i]));
+      // anything even faintly "person" (after growing the mask) is off limits
+      const bg = 1 - smooth(0.04, 0.2, d[i]);
+      img[i * 4 + 3] = 255 * bg;
+      if (bg > 0.98) known[i] = 1;
     }
     this.bgMaskCtx.putImageData(this.bgMaskImg, 0, 0);
 
@@ -351,5 +418,6 @@ export class Engine {
   /** Forget the background plate (e.g. after the camera moved). */
   resetBackground() {
     this.plateReady = false;
+    this.known?.fill(0);
   }
 }

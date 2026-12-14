@@ -3,14 +3,15 @@ export const DEFAULT_SETTINGS = {
   // what each seal does: an effect id, 'reappear' or 'none'
   sealEffects: {
     twoFinger: 'crows',
-    tiger: 'smoke',
-    palmsTogether: 'logSwap',
+    thumbsUp: 'smoke',
+    threeFingers: 'logSwap',
     vSign: 'lightning',
     fist: 'vortex',
     horns: 'leaves',
     point: 'dust',
     openPalm: 'reappear',
   },
+  hand: 'right', // which hand makes seals: right | left | any
   anySealReappears: true, // while hidden, any effect seal brings you back with that effect
   hotkeyEffect: 'crows',
   autoReappearSec: 0, // 0 = stay hidden until a seal / hotkey

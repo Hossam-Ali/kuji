@@ -54,12 +54,6 @@ test('fist', () => {
   assert.equal(classifySeal([hand({ ext: [0, 0, 0, 0], thumbOut: false })]), 'fist');
 });
 
-test('two-hand seal when both hands show it close together', () => {
-  const a = hand({ ext: [1, 1, 0, 0], thumbOut: false, ox: 300 });
-  const b = hand({ ext: [1, 1, 0, 0], thumbOut: false, ox: 380 });
-  assert.equal(classifySeal([a, b]), 'tiger');
-});
-
 test('horns: index + pinky', () => {
   assert.equal(classifySeal([hand({ ext: [1, 0, 0, 1], thumbOut: false })]), 'horns');
 });
@@ -68,16 +62,41 @@ test('point: index only', () => {
   assert.equal(classifySeal([hand({ ext: [1, 0, 0, 0], thumbOut: false })]), 'point');
 });
 
-test('palms together: two open hands close together', () => {
-  const a = hand({ ext: [1, 1, 1, 1], ox: 300 });
-  const b = hand({ ext: [1, 1, 1, 1], ox: 360 });
-  assert.equal(classifySeal([a, b]), 'palmsTogether');
+test('three fingers: index + middle + ring, pinky curled', () => {
+  assert.equal(classifySeal([hand({ ext: [1, 1, 1, 0], thumbOut: false, spread: 0.3 })]), 'threeFingers');
 });
 
-test('two-hand seal still found when only one hand reads cleanly', () => {
-  const a = hand({ ext: [1, 1, 0, 0], thumbOut: false, ox: 300 });
-  const b = hand({ ext: [1, 1, 1, 0], thumbOut: false, ox: 370 });
-  assert.equal(classifySeal([a, b]), 'tiger');
+test('thumbs up: thumb raised, fingers curled', () => {
+  const lm = hand({ ext: [0, 0, 0, 0], thumbOut: true });
+  // raise the thumb above the knuckles
+  lm[2] = { x: lm[2].x, y: lm[0].y - 60 };
+  lm[3] = { x: lm[3].x, y: lm[0].y - 125 };
+  lm[4] = { x: lm[4].x, y: lm[0].y - 170 };
+  assert.equal(classifySeal([lm]), 'thumbsUp');
+});
+
+test('every seal works with one hand', async () => {
+  const { SEALS } = await import('../src/core/seals.js');
+  const oneHand = {
+    twoFinger: hand({ ext: [1, 1, 0, 0], thumbOut: false }),
+    vSign: hand({ ext: [1, 1, 0, 0], thumbOut: false, spread: 0.9 }),
+    fist: hand({ ext: [0, 0, 0, 0], thumbOut: false }),
+    horns: hand({ ext: [1, 0, 0, 1], thumbOut: false }),
+    point: hand({ ext: [1, 0, 0, 0], thumbOut: false }),
+    threeFingers: hand({ ext: [1, 1, 1, 0], thumbOut: false, spread: 0.3 }),
+    openPalm: hand({ ext: [1, 1, 1, 1], spread: 0.5 }),
+    thumbsUp: (() => {
+      const lm = hand({ ext: [0, 0, 0, 0], thumbOut: true });
+      lm[2] = { x: lm[2].x, y: lm[0].y - 60 };
+      lm[3] = { x: lm[3].x, y: lm[0].y - 125 };
+      lm[4] = { x: lm[4].x, y: lm[0].y - 170 };
+      return lm;
+    })(),
+  };
+  for (const seal of Object.keys(SEALS)) {
+    assert.ok(oneHand[seal], `${seal} has a one-hand pose`);
+    assert.equal(classifySeal([oneHand[seal]]), seal);
+  }
 });
 
 test('fist with one finger half-open', () => {

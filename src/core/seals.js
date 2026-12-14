@@ -9,9 +9,9 @@ export const SEALS = {
     label: 'One-hand seal',
     hint: 'Index + middle finger raised and pressed together, ring and pinky curled, thumb tucked.',
   },
-  tiger: {
-    label: 'Two-hand seal',
-    hint: 'Both hands together, index + middle fingers of each hand pointing up.',
+  thumbsUp: {
+    label: 'Thumbs up',
+    hint: 'Thumb raised, the other four fingers curled.',
   },
   openPalm: {
     label: 'Open palm',
@@ -33,9 +33,9 @@ export const SEALS = {
     label: 'Point up',
     hint: 'Only the index finger raised, pointing up.',
   },
-  palmsTogether: {
-    label: 'Palms together',
-    hint: 'Both open hands pressed together, fingers pointing up.',
+  threeFingers: {
+    label: 'Three fingers',
+    hint: 'Index, middle and ring finger raised, pinky curled.',
   },
 };
 
@@ -77,6 +77,8 @@ export function analyzeHand(lm) {
     y: (lm[0].y + lm[5].y + lm[9].y + lm[13].y + lm[17].y) / 5,
   };
   const thumbOut = dist(lm[4], lm[5]) > 0.62 * palm && dist(lm[4], palmCenter) > 0.85 * palm;
+  // Thumb pointing up: tip clearly above the knuckles (image y points down).
+  const thumbUp = thumbOut && lm[4].y < Math.min(lm[5].y, lm[3].y) - 0.25 * palm && lm[3].y < lm[2].y;
 
   // How tightly index and middle are pressed together (tip and DIP gap).
   const togetherness = (dist(lm[8], lm[12]) + dist(lm[7], lm[11])) / 2 / palm;
@@ -85,40 +87,23 @@ export function analyzeHand(lm) {
   const pointing = { x: (lm[12].x - wrist.x) / palm, y: (lm[12].y - wrist.y) / palm };
   const up = pointing.y < -0.6 * Math.hypot(pointing.x, pointing.y);
 
-  return { palm, fingers, thumbOut, togetherness, up, wrist, palmCenter };
+  return { palm, fingers, thumbOut, thumbUp, togetherness, up, wrist, palmCenter };
 }
 
-function isTwoFinger(h, { strict = true } = {}) {
+function isTwoFinger(h) {
   const f = h.fingers;
-  if (!(f.index.extended && f.middle.extended && f.ring.curled && f.pinky.curled)) return false;
-  if (strict && h.togetherness > 0.42) return false;
-  return true;
+  return f.index.extended && f.middle.extended && f.ring.curled && f.pinky.curled && h.togetherness <= 0.42;
 }
 
 /**
- * Classify the seal shown by the detected hands.
+ * Classify the seal shown by the hand(s) passed in. Every seal is one-handed;
+ * the engine passes only the hand the user chose (right by default).
  * @param {Array<Array<{x:number,y:number}>>} hands pixel-space landmarks, one array per hand
  * @returns {string|null} a key of SEALS, or null
  */
 export function classifySeal(hands) {
   if (!hands || hands.length === 0) return null;
   const feats = hands.map(analyzeHand);
-
-  if (feats.length >= 2) {
-    const [a, b] = feats;
-    const close = dist(a.palmCenter, b.palmCenter) < 1.8 * Math.max(a.palm, b.palm);
-    if (close && a.up && b.up) {
-      // Interlocked fingers confuse the tracker, so one clear two-finger hand is enough.
-      const twoish = (h) => h.fingers.index.extended && h.fingers.middle.extended;
-      const curledRest = (h) => h.fingers.ring.curled || h.fingers.pinky.curled;
-      if ((isTwoFinger(a, { strict: false }) && twoish(b)) || (isTwoFinger(b, { strict: false }) && twoish(a)) ||
-          (twoish(a) && twoish(b) && curledRest(a) && curledRest(b))) {
-        return 'tiger';
-      }
-      const open = (h) => countExtended(h) >= 3;
-      if (open(a) && open(b)) return 'palmsTogether';
-    }
-  }
 
   for (const h of feats) if (isTwoFinger(h) && h.up) return 'twoFinger';
 
@@ -141,6 +126,11 @@ export function classifySeal(hands) {
 
   for (const h of feats) {
     const f = h.fingers;
+    if (f.index.extended && f.middle.extended && f.ring.extended && f.pinky.curled) return 'threeFingers';
+  }
+
+  for (const h of feats) {
+    const f = h.fingers;
     if (f.index.extended && f.middle.extended && f.ring.extended && f.pinky.extended && h.thumbOut) {
       return 'openPalm';
     }
@@ -148,7 +138,7 @@ export function classifySeal(hands) {
 
   for (const h of feats) {
     const curled = ['index', 'middle', 'ring', 'pinky'].filter((n) => h.fingers[n].curled).length;
-    if (curled >= 3 && countExtended(h) === 0) return 'fist';
+    if (curled >= 3 && countExtended(h) === 0) return h.thumbUp ? 'thumbsUp' : 'fist';
   }
 
   return null;

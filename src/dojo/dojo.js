@@ -90,6 +90,10 @@ $('start').onclick = async () => {
   engine = new Engine(vision, settings);
   window.__kuji = { engine, audio }; // handy in DevTools
   engine.on((ev) => {
+    if (ev.type === 'emptyRoom') {
+      $('resetBg').textContent = 'Captured ✓';
+      setTimeout(() => { $('resetBg').textContent = 'Capture empty room'; $('resetBg').disabled = false; }, 1500);
+    }
     audio.handle(ev);
     if (ev.type === 'phase') status(ev.phase === 'idle' ? 'Ready. Make a seal.' : `Effect: ${ev.phase}`);
   });
@@ -115,7 +119,11 @@ for (const E of Object.values(EFFECTS)) {
 
 $('vanish').onclick = () => engine.trigger('vanish', settings.hotkeyEffect);
 $('reappear').onclick = () => engine.trigger('reappear');
-$('resetBg').onclick = () => engine.resetBackground();
+$('resetBg').onclick = () => {
+  engine.captureEmptyRoom();
+  $('resetBg').textContent = 'Step out of frame…';
+  $('resetBg').disabled = true;
+};
 
 let lastSeal = null;
 function loop() {
@@ -126,6 +134,17 @@ function loop() {
 
   const res = engine.process(video, w, h, performance.now());
   vctx.drawImage(res.passthrough ? video : res.canvas, 0, 0, w, h);
+
+  // How much of the real empty room has been seen (100% = fully invisible when hidden)
+  if (engine.frame % 15 === 0) {
+    const p = Math.round(engine.backgroundLearned * 100);
+    const m = $('roomMeter');
+    m.hidden = false;
+    m.querySelector('span').style.setProperty('--p', p + '%');
+    m.querySelector('small').textContent = p >= 99
+      ? 'Empty room learned: 100%. You will be fully invisible.'
+      : `Empty room learned: ${p}%. Step aside or click Capture to reach 100%.`;
+  }
 
   // Overlay: hand skeletons + hold progress
   octx.clearRect(0, 0, w, h);
@@ -145,14 +164,27 @@ function loop() {
 
 const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 function drawHands(hands) {
-  octx.lineWidth = Math.max(2, overlay.width / 400);
-  for (const lm of hands) {
-    octx.strokeStyle = 'rgba(196,20,28,0.85)';
+  const lw = Math.max(2, overlay.width / 400);
+  const mirrored = $('mirror').checked;
+  octx.lineWidth = lw;
+  for (const { points: lm, side, used } of hands) {
+    // the hand that makes seals is red; the ignored hand is grey
+    octx.strokeStyle = used ? 'rgba(196,20,28,0.9)' : 'rgba(150,150,160,0.5)';
     octx.beginPath();
     for (const [a, b] of BONES) { octx.moveTo(lm[a].x, lm[a].y); octx.lineTo(lm[b].x, lm[b].y); }
     octx.stroke();
-    octx.fillStyle = '#fff';
-    for (const p of lm) { octx.beginPath(); octx.arc(p.x, p.y, octx.lineWidth * 1.3, 0, Math.PI * 2); octx.fill(); }
+    octx.fillStyle = used ? '#fff' : 'rgba(200,200,210,0.6)';
+    for (const p of lm) { octx.beginPath(); octx.arc(p.x, p.y, lw * 1.3, 0, Math.PI * 2); octx.fill(); }
+    // label under the wrist (counter-flipped so it reads correctly in the mirrored preview)
+    const text = `${side === 'right' ? 'Right' : side === 'left' ? 'Left' : '?'} hand${used ? '' : ' (ignored)'}`;
+    octx.save();
+    octx.translate(lm[0].x, lm[0].y + lw * 14);
+    if (mirrored) octx.scale(-1, 1);
+    octx.font = `bold ${Math.round(lw * 9)}px system-ui, sans-serif`;
+    octx.textAlign = 'center';
+    octx.fillStyle = used ? '#ff5a62' : 'rgba(200,200,210,0.8)';
+    octx.fillText(text, 0, 0);
+    octx.restore();
   }
 }
 

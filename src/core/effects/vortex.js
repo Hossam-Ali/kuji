@@ -12,7 +12,7 @@ export class VortexEffect {
   begin(E) {
     const sh = Math.round(SW * (E.h / E.w));
     if (!this.src || this.src.height !== sh) {
-      [this.src, this.srcCtx] = canvas(SW, sh);
+      [this.src, this.srcCtx] = canvas(SW, sh, { read: true });
       [this.dst, this.dstCtx] = canvas(SW, sh);
       this.dstImg = new ImageData(SW, sh);
     }

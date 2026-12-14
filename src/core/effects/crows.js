@@ -63,7 +63,8 @@ export class CrowsEffect {
   }
 
   drawOver(O, s, E) {
-    const v = s.phase === 'hidden' ? 0.6 : s.phase === 'idle' ? 0 : !s.appearing ? 0.6 * smooth(0, 0.3, s.t) : 0.6 * (1 - smooth(0.5, 1, s.t));
+    // darkens the frame only while you're dissolving; once hidden the frame is the untouched empty room
+    const v = s.phase === 'hidden' || s.phase === 'idle' ? 0 : 0.6 * Math.sin(Math.PI * smooth(0, 1, s.t));
     vignette(O, E.w, E.h, v);
     this.flock.draw(O);
   }

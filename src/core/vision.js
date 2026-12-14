@@ -64,10 +64,19 @@ export class Vision {
     return this.lastTs;
   }
 
-  /** @returns {Array<Array<{x,y,z}>>} normalized landmarks per hand */
+  /**
+   * @returns {Array<{landmarks: Array<{x,y,z}>, side: 'right'|'left'|null}>} normalized landmarks per hand
+   * `side` is the person's real hand. MediaPipe labels hands as if the image were a
+   * mirrored selfie; our frames are the raw (unmirrored) camera, so its label is flipped.
+   */
   detectHands(image, now) {
     const res = this.hands.detectForVideo(image, this.#ts(now));
-    return res.landmarks || [];
+    const labels = res.handedness || res.handednesses || [];
+    return (res.landmarks || []).map((landmarks, i) => {
+      const name = labels[i]?.[0]?.categoryName;
+      const side = name === 'Left' ? 'right' : name === 'Right' ? 'left' : null;
+      return { landmarks, side };
+    });
   }
 
   /**

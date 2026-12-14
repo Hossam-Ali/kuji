@@ -23,9 +23,10 @@ export const rand = (a, b) => a + Math.random() * (b - a);
 export const easeOutBack = (t) => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
 export const TAU = Math.PI * 2;
 
-export function canvas(w, h) {
+/** @param {{read?: boolean}} [opts] read: pixels are read back (getImageData) every frame */
+export function canvas(w, h, { read = false } = {}) {
   const c = new OffscreenCanvas(w, h);
-  return [c, c.getContext('2d')];
+  return [c, c.getContext('2d', read ? { willReadFrequently: true } : undefined)];
 }
 
 /** Smooth value noise in [0,1] on a w*h grid. */

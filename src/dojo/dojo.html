@@ -32,9 +32,10 @@
         <div class="buttons">
           <button id="vanish" class="primary" disabled>Vanish</button>
           <button id="reappear" disabled>Reappear</button>
-          <button id="resetBg" disabled title="Step out of frame, then click to re-capture the empty room">Reset background</button>
+          <button id="resetBg" disabled title="Click, then step out of frame for a second">Capture empty room</button>
           <button id="record" disabled>● Record clip</button>
         </div>
+        <div id="roomMeter" class="meter" hidden><span></span><small></small></div>
         <h2 class="sub">Try an effect</h2>
         <div class="buttons" id="effectButtons"></div>
         <label class="row"><input type="checkbox" id="showHands" checked> Show hand tracking</label>
@@ -50,9 +51,10 @@
       <section>
         <h2>Tips</h2>
         <ul class="tips">
+          <li>Seals use your <b>right hand</b> only (change it in the popup). The tracked hand is drawn in red and labelled; an ignored hand is grey.</li>
           <li>Light your face and hands from the front. Plain backgrounds track best.</li>
           <li>Hold the seal at chest height, fingers pointing up, for about half a second.</li>
-          <li>The empty room behind you is rebuilt as you move. Lean aside for a second before vanishing for the cleanest result.</li>
+          <li>For 100% invisibility, Kuji needs to see the empty room behind you. Click <b>Capture empty room</b> and step out of frame for a second, or just move around until the meter reaches 100%. In a call it learns automatically whenever you leave the frame.</li>
           <li>Settings (seals, crow count, music, volume) live in the toolbar popup.</li>
         </ul>
       </section>
