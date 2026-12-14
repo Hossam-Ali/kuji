@@ -1,0 +1,166 @@
+import { Vision } from '../core/vision.js';
+import { Engine } from '../core/engine.js';
+import { SEALS } from '../core/seals.js';
+import { loadSettings, onSettingsChanged } from '../core/settings.js';
+import { AudioDirector } from '../core/audio.js';
+
+const $ = (id) => document.getElementById(id);
+const status = (t) => ($('status').textContent = t);
+const view = $('view'), vctx = view.getContext('2d');
+const overlay = $('overlay'), octx = overlay.getContext('2d');
+const stage = document.querySelector('.stage');
+
+if (new URLSearchParams(location.search).has('welcome')) $('welcome').hidden = false;
+
+let settings = await loadSettings();
+let engine = null;
+let audio = null;
+let video = null;
+
+// Seal list
+function renderSealList(active) {
+  const ul = $('seals');
+  ul.innerHTML = '';
+  for (const [key, { label, hint }] of Object.entries(SEALS)) {
+    const li = document.createElement('li');
+    li.dataset.seal = key;
+    if (key === active) li.className = 'active';
+    let tag = '';
+    if (key === settings.vanishSeal) tag = 'vanish';
+    if (key === settings.reappearSeal) tag = tag ? 'vanish / reappear' : 'reappear';
+    li.innerHTML = `<span class="tag">${tag}</span><b></b><small></small>`;
+    li.querySelector('b').textContent = label;
+    li.querySelector('small').textContent = hint;
+    ul.appendChild(li);
+  }
+}
+renderSealList();
+
+onSettingsChanged(async (patch) => {
+  settings = { ...settings, ...patch };
+  engine?.setSettings(settings);
+  renderSealList();
+  if (audio && ('music' in patch || 'volume' in patch || 'sfx' in patch)) await audio.load(settings);
+});
+
+chrome.commands?.getAll?.((cmds) => {
+  const c = cmds.find((x) => x.name === 'toggle-vanish');
+  if (c?.shortcut) $('hotkey').textContent = c.shortcut;
+});
+chrome.runtime?.onMessage?.addListener((m) => {
+  if (m?.type === 'kuji-command' && engine) engine.trigger(m.action);
+});
+
+$('mirror').onchange = (e) => stage.classList.toggle('mirror', e.target.checked);
+stage.classList.toggle('mirror', $('mirror').checked);
+
+// Models load in the background while the user reads the page.
+const visionReady = new Vision().init().then((v) => {
+  status('Models ready. Start the camera.');
+  return v;
+}).catch((e) => {
+  status('Could not load the models: ' + e.message);
+  throw e;
+});
+
+$('start').onclick = async () => {
+  $('start').disabled = true;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+      audio: false,
+    });
+    video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.srcObject = stream;
+    await video.play();
+  } catch (e) {
+    status('Camera blocked: ' + e.message);
+    $('start').disabled = false;
+    return;
+  }
+  $('start').remove();
+  status('Starting…');
+
+  audio = new AudioDirector();
+  await audio.load(settings);
+
+  const vision = await visionReady;
+  engine = new Engine(vision, settings);
+  window.__kuji = { engine, audio }; // handy in DevTools
+  engine.on((ev) => {
+    audio.handle(ev);
+    if (ev.type === 'phase') status(ev.phase === 'idle' ? 'Ready. Make a seal.' : `Effect: ${ev.phase}`);
+  });
+
+  for (const id of ['vanish', 'reappear', 'resetBg', 'record']) $(id).disabled = false;
+  status('Ready. Make a seal.');
+  requestAnimationFrame(loop);
+};
+
+$('vanish').onclick = () => engine.trigger('vanish');
+$('reappear').onclick = () => engine.trigger('reappear');
+$('resetBg').onclick = () => engine.resetBackground();
+
+let lastSeal = null;
+function loop() {
+  requestAnimationFrame(loop);
+  if (video.readyState < 2) return;
+  const w = video.videoWidth, h = video.videoHeight;
+  for (const c of [view, overlay]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+
+  const res = engine.process(video, w, h, performance.now());
+  vctx.drawImage(res.passthrough ? video : res.canvas, 0, 0, w, h);
+
+  // Overlay: hand skeletons + hold progress
+  octx.clearRect(0, 0, w, h);
+  const st = res.state;
+  if ($('showHands').checked) drawHands(st.hands);
+  const badge = $('sealBadge');
+  badge.hidden = !st.seal;
+  if (st.seal) {
+    badge.querySelector('span').textContent = SEALS[st.seal]?.label ?? st.seal;
+    $('ring').style.strokeDashoffset = String(94.2 * (1 - st.progress));
+  }
+  if (st.seal !== lastSeal) {
+    lastSeal = st.seal;
+    renderSealList(st.seal);
+  }
+}
+
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function drawHands(hands) {
+  octx.lineWidth = Math.max(2, overlay.width / 400);
+  for (const lm of hands) {
+    octx.strokeStyle = 'rgba(196,20,28,0.85)';
+    octx.beginPath();
+    for (const [a, b] of BONES) { octx.moveTo(lm[a].x, lm[a].y); octx.lineTo(lm[b].x, lm[b].y); }
+    octx.stroke();
+    octx.fillStyle = '#fff';
+    for (const p of lm) { octx.beginPath(); octx.arc(p.x, p.y, octx.lineWidth * 1.3, 0, Math.PI * 2); octx.fill(); }
+  }
+}
+
+// Record the effect output (not the overlay) with sound, as WebM.
+let recorder = null;
+$('record').onclick = () => {
+  const btn = $('record');
+  if (recorder) { recorder.stop(); return; }
+  const stream = new MediaStream([...view.captureStream(30).getVideoTracks(), ...audio.recordDest.stream.getAudioTracks()]);
+  const chunks = [];
+  recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9,opus' });
+  recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  recorder.onstop = () => {
+    const url = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `kuji-${Date.now()}.webm` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    recorder = null;
+    btn.textContent = '● Record clip';
+    btn.classList.remove('recording');
+  };
+  recorder.start();
+  btn.textContent = '■ Stop & save';
+  btn.classList.add('recording');
+};

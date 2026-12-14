@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kuji Dojo</title>
+<link rel="icon" href="../../icons/icon32.png">
+<link rel="stylesheet" href="dojo.css">
+</head>
+<body>
+  <header>
+    <img src="../../icons/icon48.png" alt="">
+    <h1>Kuji <span>Dojo</span></h1>
+    <p id="status">Loading the hand + person models…</p>
+  </header>
+
+  <div id="welcome" hidden>
+    <strong>Welcome.</strong> Allow camera access below. This page is where you practise seals. In a video call,
+    just join with your camera on and the effect is applied automatically.
+  </div>
+
+  <main>
+    <div class="stage">
+      <canvas id="view"></canvas>
+      <canvas id="overlay"></canvas>
+      <div id="sealBadge" hidden><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" /><circle id="ring" cx="18" cy="18" r="15" /></svg><span></span></div>
+      <button id="start" class="primary big">Start camera</button>
+    </div>
+
+    <aside>
+      <section>
+        <h2>Controls</h2>
+        <div class="buttons">
+          <button id="vanish" class="primary" disabled>Vanish</button>
+          <button id="reappear" disabled>Reappear</button>
+          <button id="resetBg" disabled title="Step out of frame, then click to re-capture the empty room">Reset background</button>
+          <button id="record" disabled>● Record clip</button>
+        </div>
+        <label class="row"><input type="checkbox" id="showHands" checked> Show hand tracking</label>
+        <label class="row"><input type="checkbox" id="mirror" checked> Mirror preview</label>
+        <p class="small">Hotkey anywhere: <kbd id="hotkey">Alt+Shift+K</kbd></p>
+      </section>
+
+      <section>
+        <h2>Seals</h2>
+        <ul id="seals"></ul>
+      </section>
+
+      <section>
+        <h2>Tips</h2>
+        <ul class="tips">
+          <li>Light your face and hands from the front. Plain backgrounds track best.</li>
+          <li>Hold the seal at chest height, fingers pointing up, for about half a second.</li>
+          <li>The empty room behind you is rebuilt as you move. Lean aside for a second before vanishing for the cleanest result.</li>
+          <li>Settings (seals, crow count, music, volume) live in the toolbar popup.</li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+  <script type="module" src="dojo.js"></script>
+</body>
+</html>

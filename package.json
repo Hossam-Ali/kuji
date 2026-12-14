@@ -1,0 +1,15 @@
+{
+  "name": "kuji",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser extension: make a hand seal on camera and vanish into a flock of crows, live in web video calls.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "vendor": "node scripts/vendor.js"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@mediapipe/tasks-vision": "^1.4.0"
+  }
+}
