@@ -21,7 +21,10 @@ async function sendAudio() {
     const bank = await loadSoundBank(settings);
     for (const [name, buf] of Object.entries(bank)) {
       const pcm = buf ? toPCM(buf) : null;
-      post({ kuji: 'audio', name, pcm }, pcm ? pcm.channels.map((c) => c.buffer) : []);
+      post(
+        { kuji: 'audio', name, pcm },
+        pcm ? pcm.channels.map((c) => c.buffer) : [],
+      );
     }
   } catch (err) {
     console.warn('[kuji] audio unavailable', err);
@@ -45,12 +48,18 @@ window.addEventListener('message', (e) => {
       res = { passthrough: true, state: engine.state };
     }
     m.bitmap.close();
-    const state = { phase: engine.phase, seal: res.state.seal, progress: res.state.progress };
+    const state = {
+      phase: engine.phase,
+      seal: res.state.seal,
+      progress: res.state.progress,
+    };
     if (res.passthrough) {
       post({ kuji: 'result', id: m.id, passthrough: true, state });
     } else {
       const bitmap = res.canvas.transferToImageBitmap();
-      post({ kuji: 'result', id: m.id, passthrough: false, bitmap, state }, [bitmap]);
+      post({ kuji: 'result', id: m.id, passthrough: false, bitmap, state }, [
+        bitmap,
+      ]);
     }
   } else if (m.kuji === 'command' && engine) {
     engine.trigger(m.action, m.effect);
@@ -65,7 +74,8 @@ onSettingsChanged((patch) => {
 });
 
 globalThis.chrome?.storage?.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes.customMusic && settings.music === 'custom') sendAudio();
+  if (area === 'local' && changes.customMusic && settings.music === 'custom')
+    sendAudio();
 });
 
 post({ kuji: 'booting' });
@@ -73,7 +83,8 @@ try {
   const vision = await new Vision().init();
   engine = new Engine(vision, settings);
   engine.on((ev) => {
-    if (ev.type === 'vanish' || ev.type === 'reappear' || ev.type === 'seal') post({ kuji: 'event', type: ev.type, seal: ev.seal, effect: ev.effect });
+    if (ev.type === 'vanish' || ev.type === 'reappear' || ev.type === 'seal')
+      post({ kuji: 'event', type: ev.type, seal: ev.seal, effect: ev.effect });
   });
   post({ kuji: 'ready' });
   sendAudio();

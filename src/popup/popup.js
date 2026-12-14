@@ -21,7 +21,8 @@ for (const [seal, { label, hint }] of Object.entries(SEALS)) {
   const name = document.createElement('span');
   name.textContent = label;
   const sel = document.createElement('select');
-  for (const [id, text] of Object.entries(SEAL_ACTIONS)) sel.add(new Option(text, id));
+  for (const [id, text] of Object.entries(SEAL_ACTIONS))
+    sel.add(new Option(text, id));
   sel.value = settings.sealEffects[seal] ?? 'none';
   sel.onchange = () => {
     settings.sealEffects = { ...settings.sealEffects, [seal]: sel.value };
@@ -48,14 +49,21 @@ function render() {
 for (const el of inputs) {
   el.addEventListener('input', () => {
     const k = el.dataset.key;
-    settings[k] = el.type === 'checkbox' ? el.checked : 'num' in el.dataset ? Number(el.value) : el.value;
+    settings[k] =
+      el.type === 'checkbox'
+        ? el.checked
+        : 'num' in el.dataset
+          ? Number(el.value)
+          : el.value;
     render();
     chrome.storage.sync.set({ [k]: settings[k] });
   });
 }
 
 const { customMusic } = await chrome.storage.local.get('customMusic');
-document.getElementById('fileName').textContent = customMusic ? `Loaded: ${customMusic.name}` : 'Pick an audio file you own (max 8 MB).';
+document.getElementById('fileName').textContent = customMusic
+  ? `Loaded: ${customMusic.name}`
+  : 'Pick an audio file you own (max 8 MB).';
 document.getElementById('file').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
@@ -74,8 +82,10 @@ document.getElementById('file').addEventListener('change', async (e) => {
   label.textContent = `Loaded: ${file.name}`;
 });
 
-document.getElementById('dojo').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('src/dojo/dojo.html') });
-document.getElementById('toggle').onclick = () => chrome.runtime.sendMessage({ type: 'kuji-popup-command', action: 'toggle' });
+document.getElementById('dojo').onclick = () =>
+  chrome.tabs.create({ url: chrome.runtime.getURL('src/dojo/dojo.html') });
+document.getElementById('toggle').onclick = () =>
+  chrome.runtime.sendMessage({ type: 'kuji-popup-command', action: 'toggle' });
 
 chrome.commands.getAll((cmds) => {
   const c = cmds.find((x) => x.name === 'toggle-vanish');

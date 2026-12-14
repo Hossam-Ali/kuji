@@ -1,6 +1,14 @@
 // Body darkens, then breaks apart into crows that scatter; on return they fly back in.
 import { Flock } from '../crows.js';
-import { clamp01, smooth, valueNoise, noiseDissolve, uniform, vignette, tint } from './base.js';
+import {
+  clamp01,
+  smooth,
+  valueNoise,
+  noiseDissolve,
+  uniform,
+  vignette,
+  tint,
+} from './base.js';
 
 export class CrowsEffect {
   static id = 'crows';
@@ -19,7 +27,9 @@ export class CrowsEffect {
       const { MASK_W: W, MASK_H: H } = E;
       this.field = valueNoise(W, H);
       for (let i = 0; i < this.field.length; i++) {
-        this.field[i] = clamp01(this.field[i] * 0.78 + (((i / W) | 0) / H) * 0.22);
+        this.field[i] = clamp01(
+          this.field[i] * 0.78 + (((i / W) | 0) / H) * 0.22,
+        );
       }
     } else {
       const pts = E.personPoints(3, 0.6);
@@ -64,7 +74,10 @@ export class CrowsEffect {
 
   drawOver(O, s, E) {
     // darkens the frame only while you're dissolving; once hidden the frame is the untouched empty room
-    const v = s.phase === 'hidden' || s.phase === 'idle' ? 0 : 0.6 * Math.sin(Math.PI * smooth(0, 1, s.t));
+    const v =
+      s.phase === 'hidden' || s.phase === 'idle'
+        ? 0
+        : 0.6 * Math.sin(Math.PI * smooth(0, 1, s.t));
     vignette(O, E.w, E.h, v);
     this.flock.draw(O);
   }

@@ -5,7 +5,11 @@
 
   async function sendConfig() {
     const s = await chrome.storage.sync.get(null);
-    document.dispatchEvent(new CustomEvent('kuji:config', { detail: JSON.stringify({ ...s, base }) }));
+    document.dispatchEvent(
+      new CustomEvent('kuji:config', {
+        detail: JSON.stringify({ ...s, base }),
+      }),
+    );
   }
 
   document.addEventListener('kuji:hello', sendConfig);
@@ -17,7 +21,9 @@
 
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg?.type === 'kuji-command') {
-      document.dispatchEvent(new CustomEvent('kuji:command', { detail: String(msg.action) }));
+      document.dispatchEvent(
+        new CustomEvent('kuji:command', { detail: String(msg.action) }),
+      );
     }
   });
 })();

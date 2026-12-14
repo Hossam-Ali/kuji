@@ -50,7 +50,10 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 function cosBetween(a, b, c, d) {
   // cosine of the angle between vectors a->b and c->d
-  const ux = b.x - a.x, uy = b.y - a.y, vx = d.x - c.x, vy = d.y - c.y;
+  const ux = b.x - a.x,
+    uy = b.y - a.y,
+    vx = d.x - c.x,
+    vy = d.y - c.y;
   const n = Math.hypot(ux, uy) * Math.hypot(vx, vy) || 1;
   return (ux * vx + uy * vy) / n;
 }
@@ -67,7 +70,10 @@ export function analyzeHand(lm) {
     fingers[name] = {
       extended: reach > 1.18 && straight > 0.55,
       curled: reach < 1.05 || dist(lm[tip], lm[mcp]) < 0.55 * palm,
-      dir: { x: (lm[tip].x - lm[mcp].x) / palm, y: (lm[tip].y - lm[mcp].y) / palm },
+      dir: {
+        x: (lm[tip].x - lm[mcp].x) / palm,
+        y: (lm[tip].y - lm[mcp].y) / palm,
+      },
     };
   }
 
@@ -76,23 +82,45 @@ export function analyzeHand(lm) {
     x: (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) / 5,
     y: (lm[0].y + lm[5].y + lm[9].y + lm[13].y + lm[17].y) / 5,
   };
-  const thumbOut = dist(lm[4], lm[5]) > 0.62 * palm && dist(lm[4], palmCenter) > 0.85 * palm;
+  const thumbOut =
+    dist(lm[4], lm[5]) > 0.62 * palm && dist(lm[4], palmCenter) > 0.85 * palm;
   // Thumb pointing up: tip clearly above the knuckles (image y points down).
-  const thumbUp = thumbOut && lm[4].y < Math.min(lm[5].y, lm[3].y) - 0.25 * palm && lm[3].y < lm[2].y;
+  const thumbUp =
+    thumbOut &&
+    lm[4].y < Math.min(lm[5].y, lm[3].y) - 0.25 * palm &&
+    lm[3].y < lm[2].y;
 
   // How tightly index and middle are pressed together (tip and DIP gap).
   const togetherness = (dist(lm[8], lm[12]) + dist(lm[7], lm[11])) / 2 / palm;
 
   // Overall pointing direction of the hand (wrist -> middle fingertip), image y points down.
-  const pointing = { x: (lm[12].x - wrist.x) / palm, y: (lm[12].y - wrist.y) / palm };
+  const pointing = {
+    x: (lm[12].x - wrist.x) / palm,
+    y: (lm[12].y - wrist.y) / palm,
+  };
   const up = pointing.y < -0.6 * Math.hypot(pointing.x, pointing.y);
 
-  return { palm, fingers, thumbOut, thumbUp, togetherness, up, wrist, palmCenter };
+  return {
+    palm,
+    fingers,
+    thumbOut,
+    thumbUp,
+    togetherness,
+    up,
+    wrist,
+    palmCenter,
+  };
 }
 
 function isTwoFinger(h) {
   const f = h.fingers;
-  return f.index.extended && f.middle.extended && f.ring.curled && f.pinky.curled && h.togetherness <= 0.42;
+  return (
+    f.index.extended &&
+    f.middle.extended &&
+    f.ring.curled &&
+    f.pinky.curled &&
+    h.togetherness <= 0.42
+  );
 }
 
 /**
@@ -109,43 +137,79 @@ export function classifySeal(hands) {
 
   for (const h of feats) {
     const f = h.fingers;
-    if (f.index.extended && f.middle.extended && f.ring.curled && f.pinky.curled && h.togetherness > 0.55) {
+    if (
+      f.index.extended &&
+      f.middle.extended &&
+      f.ring.curled &&
+      f.pinky.curled &&
+      h.togetherness > 0.55
+    ) {
       return 'vSign';
     }
   }
 
   for (const h of feats) {
     const f = h.fingers;
-    if (f.index.extended && f.pinky.extended && f.middle.curled && f.ring.curled) return 'horns';
+    if (
+      f.index.extended &&
+      f.pinky.extended &&
+      f.middle.curled &&
+      f.ring.curled
+    )
+      return 'horns';
   }
 
   for (const h of feats) {
     const f = h.fingers;
-    if (f.index.extended && f.middle.curled && f.ring.curled && f.pinky.curled && h.up) return 'point';
+    if (
+      f.index.extended &&
+      f.middle.curled &&
+      f.ring.curled &&
+      f.pinky.curled &&
+      h.up
+    )
+      return 'point';
   }
 
   for (const h of feats) {
     const f = h.fingers;
-    if (f.index.extended && f.middle.extended && f.ring.extended && f.pinky.curled) return 'threeFingers';
+    if (
+      f.index.extended &&
+      f.middle.extended &&
+      f.ring.extended &&
+      f.pinky.curled
+    )
+      return 'threeFingers';
   }
 
   for (const h of feats) {
     const f = h.fingers;
-    if (f.index.extended && f.middle.extended && f.ring.extended && f.pinky.extended && h.thumbOut) {
+    if (
+      f.index.extended &&
+      f.middle.extended &&
+      f.ring.extended &&
+      f.pinky.extended &&
+      h.thumbOut
+    ) {
       return 'openPalm';
     }
   }
 
   for (const h of feats) {
-    const curled = ['index', 'middle', 'ring', 'pinky'].filter((n) => h.fingers[n].curled).length;
-    if (curled >= 3 && countExtended(h) === 0) return h.thumbUp ? 'thumbsUp' : 'fist';
+    const curled = ['index', 'middle', 'ring', 'pinky'].filter(
+      (n) => h.fingers[n].curled,
+    ).length;
+    if (curled >= 3 && countExtended(h) === 0)
+      return h.thumbUp ? 'thumbsUp' : 'fist';
   }
 
   return null;
 }
 
 function countExtended(h) {
-  return ['index', 'middle', 'ring', 'pinky'].filter((n) => h.fingers[n].extended).length;
+  return ['index', 'middle', 'ring', 'pinky'].filter(
+    (n) => h.fingers[n].extended,
+  ).length;
 }
 
 /**
@@ -154,7 +218,12 @@ function countExtended(h) {
  * released before the same seal can fire again.
  */
 export class SealTracker {
-  constructor({ holdMs = 450, releaseMs = 350, cooldownMs = 1200, ratio = 0.7 } = {}) {
+  constructor({
+    holdMs = 450,
+    releaseMs = 350,
+    cooldownMs = 1200,
+    ratio = 0.7,
+  } = {}) {
     Object.assign(this, { holdMs, releaseMs, cooldownMs, ratio });
     this.reset();
   }
@@ -173,7 +242,12 @@ export class SealTracker {
   update(seal, now) {
     let fired = null;
 
-    if (this.fired && seal !== this.fired && now - this.lastSeen > this.releaseMs) this.fired = null;
+    if (
+      this.fired &&
+      seal !== this.fired &&
+      now - this.lastSeen > this.releaseMs
+    )
+      this.fired = null;
 
     if (seal) {
       if (seal !== this.candidate) {

@@ -6,12 +6,24 @@
   "description": "Make a hand seal on camera and vanish into a flock of crows, live in Google Meet, Zoom, Teams, Discord and more.",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "unlimitedStorage"],
-  "background": { "service_worker": "src/background/background.js", "type": "module" },
+  "background": {
+    "service_worker": "src/background/background.js",
+    "type": "module"
+  },
   "action": {
     "default_popup": "src/popup/popup.html",
-    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png" }
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
   },
-  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "commands": {
     "toggle-vanish": {
       "suggested_key": { "default": "Alt+Shift+K" },
@@ -21,9 +33,18 @@
   "content_scripts": [
     {
       "matches": [
-        "https://meet.google.com/*", "https://*.zoom.us/*", "https://teams.microsoft.com/*", "https://teams.live.com/*",
-        "https://discord.com/*", "https://whereby.com/*", "https://*.whereby.com/*", "https://meet.jit.si/*",
-        "https://*.webex.com/*", "https://app.slack.com/*", "http://localhost/*", "http://127.0.0.1/*"
+        "https://meet.google.com/*",
+        "https://*.zoom.us/*",
+        "https://teams.microsoft.com/*",
+        "https://teams.live.com/*",
+        "https://discord.com/*",
+        "https://whereby.com/*",
+        "https://*.whereby.com/*",
+        "https://meet.jit.si/*",
+        "https://*.webex.com/*",
+        "https://app.slack.com/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
       ],
       "js": ["src/content/inject.js"],
       "run_at": "document_start",
@@ -32,9 +53,18 @@
     },
     {
       "matches": [
-        "https://meet.google.com/*", "https://*.zoom.us/*", "https://teams.microsoft.com/*", "https://teams.live.com/*",
-        "https://discord.com/*", "https://whereby.com/*", "https://*.whereby.com/*", "https://meet.jit.si/*",
-        "https://*.webex.com/*", "https://app.slack.com/*", "http://localhost/*", "http://127.0.0.1/*"
+        "https://meet.google.com/*",
+        "https://*.zoom.us/*",
+        "https://teams.microsoft.com/*",
+        "https://teams.live.com/*",
+        "https://discord.com/*",
+        "https://whereby.com/*",
+        "https://*.whereby.com/*",
+        "https://meet.jit.si/*",
+        "https://*.webex.com/*",
+        "https://app.slack.com/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
       ],
       "js": ["src/content/bridge.js"],
       "run_at": "document_start",
@@ -43,7 +73,13 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["src/engine/*", "src/core/*", "vendor/mediapipe/*", "vendor/mediapipe/wasm/*", "models/*"],
+      "resources": [
+        "src/engine/*",
+        "src/core/*",
+        "vendor/mediapipe/*",
+        "vendor/mediapipe/wasm/*",
+        "models/*"
+      ],
       "matches": ["<all_urls>"]
     }
   ],

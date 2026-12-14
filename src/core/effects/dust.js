@@ -32,13 +32,20 @@ export class DustEffect {
       for (let k = 0; k < want; k++) {
         const i = cells[(Math.random() * cells.length) | 0];
         const [tx, ty] = E.cellToPx(i, true);
-        const arrive = (1 - this.field[i]) * 0.75 * this.constructor.appearDur + 0.1;
+        const arrive =
+          (1 - this.field[i]) * 0.75 * this.constructor.appearDur + 0.1;
         const travel = rand(0.5, 0.9);
         this.p.push({
-          mode: 'in', tx, ty,
-          sx: tx + this.wind * rand(0.15, 0.45) * E.w, sy: ty + rand(-0.12, 0.08) * E.h,
-          delay: Math.max(0, arrive - travel), life: travel, age: 0,
-          size: rand(1.2, 2.6) * (E.h / 720), color: this.#color(E, i),
+          mode: 'in',
+          tx,
+          ty,
+          sx: tx + this.wind * rand(0.15, 0.45) * E.w,
+          sy: ty + rand(-0.12, 0.08) * E.h,
+          delay: Math.max(0, arrive - travel),
+          life: travel,
+          age: 0,
+          size: rand(1.2, 2.6) * (E.h / 720),
+          color: this.#color(E, i),
         });
       }
     }
@@ -51,8 +58,15 @@ export class DustEffect {
   }
 
   visibility(vis, s) {
-    if (!s.appearing) noiseDissolve(vis, this.field, smooth(0.05, 0.95, s.t), 0.03);
-    else noiseDissolve(vis, this.field.map((v) => 1 - v), 1 - smooth(0.05, 0.85, s.t), 0.03);
+    if (!s.appearing)
+      noiseDissolve(vis, this.field, smooth(0.05, 0.95, s.t), 0.03);
+    else
+      noiseDissolve(
+        vis,
+        this.field.map((v) => 1 - v),
+        1 - smooth(0.05, 0.85, s.t),
+        0.03,
+      );
   }
 
   onDissolve(cells, s, E) {
@@ -63,9 +77,16 @@ export class DustEffect {
       const color = this.#color(E, i);
       for (let k = 0; k < 3; k++) {
         this.p.push({
-          mode: 'out', x: cx + rand(-2, 2) * scale, y: cy + rand(-2, 2) * scale,
-          vx: this.wind * rand(0.08, 0.3) * E.h, vy: rand(-0.14, 0.01) * E.h,
-          age: 0, life: rand(0.9, 1.8), size: rand(1.2, 3) * scale, color, seed: Math.random() * 10,
+          mode: 'out',
+          x: cx + rand(-2, 2) * scale,
+          y: cy + rand(-2, 2) * scale,
+          vx: this.wind * rand(0.08, 0.3) * E.h,
+          vy: rand(-0.14, 0.01) * E.h,
+          age: 0,
+          life: rand(0.9, 1.8),
+          size: rand(1.2, 3) * scale,
+          color,
+          seed: Math.random() * 10,
         });
       }
     }
@@ -80,7 +101,8 @@ export class DustEffect {
       } else if (p.age >= p.delay) {
         const u = Math.min(1, (p.age - p.delay) / p.life);
         const e = 1 - Math.pow(1 - u, 2);
-        const x = p.sx + (p.tx - p.sx) * e, y = p.sy + (p.ty - p.sy) * e + Math.sin(u * 6) * 4 * (1 - u);
+        const x = p.sx + (p.tx - p.sx) * e,
+          y = p.sy + (p.ty - p.sy) * e + Math.sin(u * 6) * 4 * (1 - u);
         O.globalAlpha = smooth(0, 0.3, u) * (1 - smooth(0.9, 1, u));
         O.fillStyle = p.color;
         O.fillRect(x, y, p.size, p.size);

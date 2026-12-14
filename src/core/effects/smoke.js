@@ -17,25 +17,39 @@ export class SmokeEffect {
   begin(E, appearing) {
     this.appearing = appearing;
     const b = E.personBounds();
-    const cx = b.cx, cy = b.y + b.h * 0.45;
-    const rx = Math.max(b.w * 0.55, E.h * 0.18), ry = Math.max(b.h * 0.5, E.h * 0.2);
+    const cx = b.cx,
+      cy = b.y + b.h * 0.45;
+    const rx = Math.max(b.w * 0.55, E.h * 0.18),
+      ry = Math.max(b.h * 0.5, E.h * 0.2);
     const base = Math.max(b.w, E.h * 0.3) * 0.2;
     // core puffs covering the body
     for (let i = 0; i < 30; i++) {
-      const a = rand(0, TAU), r = Math.sqrt(Math.random());
+      const a = rand(0, TAU),
+        r = Math.sqrt(Math.random());
       this.puffs.push({
-        x: cx + Math.cos(a) * rx * r * 0.85, y: cy + Math.sin(a) * ry * r * 0.85,
-        vx: Math.cos(a) * rand(0.02, 0.08) * E.h, vy: rand(-0.09, -0.02) * E.h,
-        r: base * rand(0.7, 1.35), delay: rand(0, 0.07), age: 0, life: rand(0.85, 1.25),
+        x: cx + Math.cos(a) * rx * r * 0.85,
+        y: cy + Math.sin(a) * ry * r * 0.85,
+        vx: Math.cos(a) * rand(0.02, 0.08) * E.h,
+        vy: rand(-0.09, -0.02) * E.h,
+        r: base * rand(0.7, 1.35),
+        delay: rand(0, 0.07),
+        age: 0,
+        life: rand(0.85, 1.25),
       });
     }
     // wisps thrown outward
     for (let i = 0; i < 12; i++) {
       const a = rand(0, TAU);
       this.puffs.push({
-        x: cx + Math.cos(a) * rx * 0.6, y: cy + Math.sin(a) * ry * 0.6,
-        vx: Math.cos(a) * rand(0.35, 0.6) * E.h, vy: Math.sin(a) * rand(0.2, 0.45) * E.h - 0.05 * E.h,
-        r: base * rand(0.3, 0.55), delay: rand(0.03, 0.1), age: 0, life: rand(0.5, 0.8), wisp: true,
+        x: cx + Math.cos(a) * rx * 0.6,
+        y: cy + Math.sin(a) * ry * 0.6,
+        vx: Math.cos(a) * rand(0.35, 0.6) * E.h,
+        vy: Math.sin(a) * rand(0.2, 0.45) * E.h - 0.05 * E.h,
+        r: base * rand(0.3, 0.55),
+        delay: rand(0.03, 0.1),
+        age: 0,
+        life: rand(0.5, 0.8),
+        wisp: true,
       });
     }
   }
@@ -96,7 +110,8 @@ export class SmokeEffect {
 
 /** Procedural wooden log, drawn centred at the origin, standing upright. */
 function drawLog(O, len, thick) {
-  const w = thick, h = len;
+  const w = thick,
+    h = len;
   // bark body
   const g = O.createLinearGradient(-w / 2, 0, w / 2, 0);
   g.addColorStop(0, '#4d2c14');
@@ -147,8 +162,11 @@ export class LogSwapEffect extends SmokeEffect {
     if (!appearing) {
       const b = E.personBounds();
       this.log = {
-        x: b.cx, ground: Math.min(E.h * 0.97, b.y + b.h),
-        len: Math.max(b.h * 0.62, E.h * 0.35), age: 0, dir: Math.random() < 0.5 ? -1 : 1,
+        x: b.cx,
+        ground: Math.min(E.h * 0.97, b.y + b.h),
+        len: Math.max(b.h * 0.62, E.h * 0.35),
+        age: 0,
+        dir: Math.random() < 0.5 ? -1 : 1,
       };
       this.log.thick = this.log.len * 0.3;
     } else {
@@ -163,7 +181,8 @@ export class LogSwapEffect extends SmokeEffect {
       // stand for a beat, topple with gravity, small bounce, rest, fade
       const fall = smooth(0.35, 0.8, t);
       const angle = L.dir * (Math.PI / 2 - 0.12) * fall * fall;
-      const bounce = t > 0.8 && t < 1.05 ? Math.sin(((t - 0.8) / 0.25) * Math.PI) * 0.05 : 0;
+      const bounce =
+        t > 0.8 && t < 1.05 ? Math.sin(((t - 0.8) / 0.25) * Math.PI) * 0.05 : 0;
       const alpha = 1 - smooth(3.2, 3.8, t);
       O.save();
       O.globalAlpha = alpha;

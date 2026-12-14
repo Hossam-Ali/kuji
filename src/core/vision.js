@@ -1,7 +1,11 @@
 // Loads MediaPipe (bundled with the extension, nothing is fetched remotely)
 // and wraps hand tracking + person segmentation behind one small API.
 
-import { FilesetResolver, HandLandmarker, ImageSegmenter } from '../../vendor/mediapipe/vision_bundle.mjs';
+import {
+  FilesetResolver,
+  HandLandmarker,
+  ImageSegmenter,
+} from '../../vendor/mediapipe/vision_bundle.mjs';
 
 const root = new URL('../../', import.meta.url).href;
 
@@ -37,7 +41,9 @@ async function create(Task, fileset, options) {
 
 export class Vision {
   async init() {
-    const fileset = await FilesetResolver.forVisionTasks(root + 'vendor/mediapipe/wasm');
+    const fileset = await FilesetResolver.forVisionTasks(
+      root + 'vendor/mediapipe/wasm',
+    );
     [this.hands, this.segmenter] = await Promise.all([
       create(HandLandmarker, fileset, {
         baseOptions: { modelAssetPath: root + 'models/hand_landmarker.task' },
@@ -48,7 +54,9 @@ export class Vision {
         minTrackingConfidence: 0.5,
       }),
       create(ImageSegmenter, fileset, {
-        baseOptions: { modelAssetPath: root + 'models/selfie_segmenter.tflite' },
+        baseOptions: {
+          modelAssetPath: root + 'models/selfie_segmenter.tflite',
+        },
         runningMode: 'VIDEO',
         outputCategoryMask: false,
         outputConfidenceMasks: true,

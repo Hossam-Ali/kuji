@@ -12,7 +12,12 @@ async function decodeDataUrl(dataUrl) {
 /** All effect sounds, keyed 'sfx:<effect>:<vanish|appear>'. */
 function loadSfx() {
   cachedSfx ??= Promise.all(
-    SFX_IDS.flatMap((id) => ['vanish', 'appear'].map(async (dir) => [`sfx:${id}:${dir}`, await renderSfx(id, dir)])),
+    SFX_IDS.flatMap((id) =>
+      ['vanish', 'appear'].map(async (dir) => [
+        `sfx:${id}:${dir}`,
+        await renderSfx(id, dir),
+      ]),
+    ),
   ).then(Object.fromEntries);
   return cachedSfx;
 }
@@ -28,7 +33,10 @@ export async function loadSoundBank(settings) {
       try {
         music = await decodeDataUrl(custom.dataUrl);
       } catch (e) {
-        console.warn('[kuji] could not decode your audio file, using the built-in theme', e);
+        console.warn(
+          '[kuji] could not decode your audio file, using the built-in theme',
+          e,
+        );
       }
     }
   }

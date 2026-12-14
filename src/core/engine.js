@@ -42,7 +42,13 @@ export class Engine {
     this.phaseStart = 0;
     this.frame = 0;
     this.lastNow = 0;
-    this.state = { seal: null, progress: 0, hands: [], phase: 'idle', effect: null };
+    this.state = {
+      seal: null,
+      progress: 0,
+      hands: [],
+      phase: 'idle',
+      effect: null,
+    };
   }
 
   setSettings(s) {
@@ -123,17 +129,21 @@ export class Engine {
    */
   process(source, w, h, now = performance.now()) {
     this.#ensureSize(w, h);
-    const dt = this.lastNow ? Math.min(0.1, (now - this.lastNow) / 1000) : 1 / 30;
+    const dt = this.lastNow
+      ? Math.min(0.1, (now - this.lastNow) / 1000)
+      : 1 / 30;
     this.lastNow = now;
     this.frame++;
 
     // 1. Hands -> seals
     const hc = this.handCanvas;
     this.handCtx.drawImage(source, 0, 0, hc.width, hc.height);
-    const detected = this.vision.detectHands(hc, now).map(({ landmarks, side }) => ({
-      side,
-      points: landmarks.map((p) => ({ x: p.x * w, y: p.y * h })),
-    }));
+    const detected = this.vision
+      .detectHands(hc, now)
+      .map(({ landmarks, side }) => ({
+        side,
+        points: landmarks.map((p) => ({ x: p.x * w, y: p.y * h })),
+      }));
     // Only the chosen hand makes seals (right by default); the other is ignored.
     const want = this.settings.hand || 'right';
     for (const d of detected) d.used = want === 'any' || d.side === want;
@@ -146,7 +156,11 @@ export class Engine {
     if (t.fired) this.#onSeal(t.fired, now);
 
     const s = this.settings;
-    if (this.phase === 'hidden' && s.autoReappearSec > 0 && now - this.phaseStart > s.autoReappearSec * 1000) {
+    if (
+      this.phase === 'hidden' &&
+      s.autoReappearSec > 0 &&
+      now - this.phaseStart > s.autoReappearSec * 1000
+    ) {
       this.trigger('reappear', undefined, now);
     }
 
@@ -157,18 +171,29 @@ export class Engine {
       this.maskSrcCtx.drawImage(source, 0, 0, MASK_W, MASK_H);
       const m = this.vision.segment(this.maskSrc, now);
       if (m) this.mask = m;
-      if (busy) this.colors = this.maskSrcCtx.getImageData(0, 0, MASK_W, MASK_H).data;
+      if (busy)
+        this.colors = this.maskSrcCtx.getImageData(0, 0, MASK_W, MASK_H).data;
       if (this.mask) this.#updatePlate(source);
     }
-    if (this.knownVersion !== this.fillVersion ? now - (this.fillAt || 0) > (busy ? 400 : 1500) : now - (this.fillAt || 0) > 5000) {
+    if (
+      this.knownVersion !== this.fillVersion
+        ? now - (this.fillAt || 0) > (busy ? 400 : 1500)
+        : now - (this.fillAt || 0) > 5000
+    ) {
       this.#requestFill(now);
     }
 
     // 3. Phase timeline
     const Fx = this.fx?.constructor;
     let el = (now - this.phaseStart) / 1000;
-    if (this.phase === 'vanishing' && el > Fx.vanishDur) { this.#setPhase('hidden', now); el = 0; }
-    if (this.phase === 'appearing' && el > Fx.appearDur) { this.#setPhase('idle', now); el = 0; }
+    if (this.phase === 'vanishing' && el > Fx.vanishDur) {
+      this.#setPhase('hidden', now);
+      el = 0;
+    }
+    if (this.phase === 'appearing' && el > Fx.appearDur) {
+      this.#setPhase('idle', now);
+      el = 0;
+    }
 
     for (const fx of Object.values(this.instances)) fx.update?.(dt, this);
 
@@ -180,7 +205,12 @@ export class Engine {
       phase: this.phase,
       appearing: this.phase === 'appearing',
       el,
-      t: this.phase === 'hidden' ? 1 : this.phase === 'idle' ? 1 : Math.min(1, el / (dur || 1)),
+      t:
+        this.phase === 'hidden'
+          ? 1
+          : this.phase === 'idle'
+            ? 1
+            : Math.min(1, el / (dur || 1)),
       dt,
     };
     this.#composite(source, st);
@@ -208,21 +238,34 @@ export class Engine {
    * and one frame of segmentation lag are never learned into the background.
    */
   #dilatedMask() {
-    const m = this.mask, W = MASK_W, H = MASK_H, R = 6;
+    const m = this.mask,
+      W = MASK_W,
+      H = MASK_H,
+      R = 6;
     const tmp = (this.dilTmp ??= new Float32Array(W * H));
     const out = (this.dilOut ??= new Float32Array(W * H));
     for (let y = 0; y < H; y++) {
       const row = y * W;
       for (let x = 0; x < W; x++) {
         let v = 0;
-        for (let k = Math.max(0, x - R), e = Math.min(W - 1, x + R); k <= e; k++) if (m[row + k] > v) v = m[row + k];
+        for (
+          let k = Math.max(0, x - R), e = Math.min(W - 1, x + R);
+          k <= e;
+          k++
+        )
+          if (m[row + k] > v) v = m[row + k];
         tmp[row + x] = v;
       }
     }
     for (let x = 0; x < W; x++) {
       for (let y = 0; y < H; y++) {
         let v = 0;
-        for (let k = Math.max(0, y - R), e = Math.min(H - 1, y + R); k <= e; k++) if (tmp[k * W + x] > v) v = tmp[k * W + x];
+        for (
+          let k = Math.max(0, y - R), e = Math.min(H - 1, y + R);
+          k <= e;
+          k++
+        )
+          if (tmp[k * W + x] > v) v = tmp[k * W + x];
         out[y * W + x] = v;
       }
     }
@@ -244,18 +287,35 @@ export class Engine {
 
   /** Mark the tracked hands and forearms as "person", even where segmentation misses them. */
   #markHands(d) {
-    const kx = MASK_W / this.w, ky = MASK_H / this.h;
+    const kx = MASK_W / this.w,
+      ky = MASK_H / this.h;
     for (const { points: lm } of this.state.hands || []) {
       if (!lm?.length) continue;
       const palm = Math.hypot(lm[9].x - lm[0].x, lm[9].y - lm[0].y);
       const r = Math.max(2, palm * 0.9 * kx);
       // the forearm runs from the wrist away from the fingers
-      const fx = lm[0].x - lm[9].x, fy = lm[0].y - lm[9].y;
-      const pts = [...lm, ...[0.8, 1.6, 2.4].map((k) => ({ x: lm[0].x + fx * k, y: lm[0].y + fy * k }))];
+      const fx = lm[0].x - lm[9].x,
+        fy = lm[0].y - lm[9].y;
+      const pts = [
+        ...lm,
+        ...[0.8, 1.6, 2.4].map((k) => ({
+          x: lm[0].x + fx * k,
+          y: lm[0].y + fy * k,
+        })),
+      ];
       for (const p of pts) {
-        const cx = p.x * kx, cy = p.y * ky;
-        for (let y = Math.max(0, (cy - r) | 0); y <= Math.min(MASK_H - 1, cy + r); y++) {
-          for (let x = Math.max(0, (cx - r) | 0); x <= Math.min(MASK_W - 1, cx + r); x++) {
+        const cx = p.x * kx,
+          cy = p.y * ky;
+        for (
+          let y = Math.max(0, (cy - r) | 0);
+          y <= Math.min(MASK_H - 1, cy + r);
+          y++
+        ) {
+          for (
+            let x = Math.max(0, (cx - r) | 0);
+            x <= Math.min(MASK_W - 1, cx + r);
+            x++
+          ) {
             if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) d[y * MASK_W + x] = 1;
           }
         }
@@ -270,7 +330,9 @@ export class Engine {
    */
   #updatePlate(source) {
     const { w, h } = this;
-    const m = this.mask, img = this.bgMaskImg.data, n = m.length;
+    const m = this.mask,
+      img = this.bgMaskImg.data,
+      n = m.length;
     const known = (this.known ??= new Uint8Array(n));
     const stable = (this.stable ??= new Uint8Array(n));
     const cols = this.maskSrcCtx.getImageData(0, 0, MASK_W, MASK_H).data;
@@ -287,7 +349,8 @@ export class Engine {
     // Nobody in frame? Then the whole frame is the empty room: take it as-is.
     let personCells = 0;
     for (let i = 0; i < n; i++) if (m[i] > 0.5) personCells++;
-    this.emptyFrames = personCells < n * 0.002 ? (this.emptyFrames || 0) + 1 : 0;
+    this.emptyFrames =
+      personCells < n * 0.002 ? (this.emptyFrames || 0) + 1 : 0;
     if (this.emptyFrames >= 3) {
       P.globalCompositeOperation = 'copy';
       P.drawImage(source, 0, 0, w, h);
@@ -310,14 +373,24 @@ export class Engine {
       let calm = true;
       if (prev) {
         const I = i * 4;
-        calm = Math.abs(cols[I] - prev[I]) + Math.abs(cols[I + 1] - prev[I + 1]) + Math.abs(cols[I + 2] - prev[I + 2]) < 36;
+        calm =
+          Math.abs(cols[I] - prev[I]) +
+            Math.abs(cols[I + 1] - prev[I + 1]) +
+            Math.abs(cols[I + 2] - prev[I + 2]) <
+          36;
       }
       const s = d[i] < 0.04 && calm ? Math.min(255, stable[i] + 1) : 0;
       stable[i] = s;
-      if (s >= STABLE && !known[i]) { known[i] = 1; gained++; }
+      if (s >= STABLE && !known[i]) {
+        known[i] = 1;
+        gained++;
+      }
       img[i * 4 + 3] = s >= 2 ? 255 : 0;
     }
-    if (gained) { this.knownVersion++; this.plateReady = true; }
+    if (gained) {
+      this.knownVersion++;
+      this.plateReady = true;
+    }
     this.bgMaskCtx.putImageData(this.bgMaskImg, 0, 0);
 
     // fresh room pixels where the room is calm and visible
@@ -335,7 +408,10 @@ export class Engine {
   /** Rebuild the texture for never-seen parts of the room, in a worker when possible. */
   #requestFill(now, force = false) {
     if (!this.known || !this.plateInit || (this.fillBusy && !force)) return;
-    if (this.fillBusy) { this.fillAgain = true; return; }
+    if (this.fillBusy) {
+      this.fillAgain = true;
+      return;
+    }
     const { w, h } = this;
     this.fillBusy = true;
     this.fillAt = now;
@@ -354,22 +430,43 @@ export class Engine {
           this.fillReady = false;
         }
       }
-      if (this.fillAgain) { this.fillAgain = false; this.#requestFill(performance.now()); }
+      if (this.fillAgain) {
+        this.fillAgain = false;
+        this.#requestFill(performance.now());
+      }
     };
     if (this.fillWorker === undefined) {
       try {
-        this.fillWorker = new Worker(new URL('./roomfill-worker.js', import.meta.url), { type: 'module' });
+        this.fillWorker = new Worker(
+          new URL('./roomfill-worker.js', import.meta.url),
+          { type: 'module' },
+        );
         this.fillWorker.onmessage = ({ data }) => {
-          if (data.id === this.fillId) done(data.out && new Uint8ClampedArray(data.out), data.w, data.h);
+          if (data.id === this.fillId)
+            done(data.out && new Uint8ClampedArray(data.out), data.w, data.h);
           else this.fillBusy = false;
         };
-        this.fillWorker.onerror = () => { this.fillWorker = null; this.fillBusy = false; };
+        this.fillWorker.onerror = () => {
+          this.fillWorker = null;
+          this.fillBusy = false;
+        };
       } catch {
         this.fillWorker = null;
       }
     }
     if (this.fillWorker) {
-      this.fillWorker.postMessage({ id, src: src.buffer, w, h, known: known.buffer, gw: MASK_W, gh: MASK_H }, [src.buffer, known.buffer]);
+      this.fillWorker.postMessage(
+        {
+          id,
+          src: src.buffer,
+          w,
+          h,
+          known: known.buffer,
+          gw: MASK_W,
+          gh: MASK_H,
+        },
+        [src.buffer, known.buffer],
+      );
     } else {
       done(fillRoom(src, w, h, known, MASK_W, MASK_H), w, h);
     }
@@ -390,7 +487,8 @@ export class Engine {
     else if (st.phase === 'idle' || !fx) vis.fill(1);
     else fx.visibility(vis, st, this);
 
-    const m = this.mask, img = this.maskImg.data;
+    const m = this.mask,
+      img = this.maskImg.data;
     const gone = [];
     const vanishing = st.phase === 'vanishing';
     let any = false;
@@ -399,13 +497,15 @@ export class Engine {
       const a = person * vis[i];
       img[i * 4 + 3] = 255 * a;
       if (a > 0.004) any = true;
-      if (vanishing && person > 0.5 && this.prevVis[i] > 0.5 && vis[i] <= 0.5) gone.push(i);
+      if (vanishing && person > 0.5 && this.prevVis[i] > 0.5 && vis[i] <= 0.5)
+        gone.push(i);
       this.prevVis[i] = vis[i];
     }
     if (gone.length && fx?.onDissolve) fx.onDissolve(gone, st, this);
     this.maskCtx.putImageData(this.maskImg, 0, 0);
 
-    for (const other of Object.values(this.instances)) if (other !== fx) other.drawUnder?.(O, st, this);
+    for (const other of Object.values(this.instances))
+      if (other !== fx) other.drawUnder?.(O, st, this);
     fx?.drawUnder?.(O, st, this);
 
     if (any) {
@@ -416,14 +516,17 @@ export class Engine {
       L.drawImage(this.maskCanvas, 0, 0, w, h);
       L.globalCompositeOperation = 'source-over';
       if (st.phase !== 'idle') fx?.styleLayer?.(L, st, this);
-      if (st.phase !== 'idle' && fx?.drawPerson) fx.drawPerson(O, this.layer, st, this);
+      if (st.phase !== 'idle' && fx?.drawPerson)
+        fx.drawPerson(O, this.layer, st, this);
       else O.drawImage(this.layer, 0, 0);
     } else if (fx?.drawPerson && st.phase !== 'idle') {
       fx.drawPerson(O, this.layer, st, this);
     }
 
     // leftovers of earlier effects (e.g. crows still flying) under the active one
-    for (const other of Object.values(this.instances)) if (other !== fx && other.busy?.()) other.drawOver?.(O, { ...st, phase: 'idle' }, this);
+    for (const other of Object.values(this.instances))
+      if (other !== fx && other.busy?.())
+        other.drawOver?.(O, { ...st, phase: 'idle' }, this);
     fx?.drawOver?.(O, st, this);
   }
 
@@ -440,7 +543,8 @@ export class Engine {
     const m = this.mask;
     if (!m) return out;
     for (let y = 0; y < MASK_H; y += step) {
-      for (let x = 0; x < MASK_W; x += step) if (m[y * MASK_W + x] > threshold) out.push(y * MASK_W + x);
+      for (let x = 0; x < MASK_W; x += step)
+        if (m[y * MASK_W + x] > threshold) out.push(y * MASK_W + x);
     }
     return out;
   }
@@ -458,20 +562,47 @@ export class Engine {
   /** Bounding box of the person in output pixels (falls back to a centred box). */
   personBounds() {
     const m = this.mask;
-    let x0 = MASK_W, y0 = MASK_H, x1 = -1, y1 = -1, sx = 0, sy = 0, n = 0;
+    let x0 = MASK_W,
+      y0 = MASK_H,
+      x1 = -1,
+      y1 = -1,
+      sx = 0,
+      sy = 0,
+      n = 0;
     if (m) {
       for (let y = 0; y < MASK_H; y += 2) {
         for (let x = 0; x < MASK_W; x += 2) {
           if (m[y * MASK_W + x] > 0.5) {
-            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-            sx += x; sy += y; n++;
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+            sx += x;
+            sy += y;
+            n++;
           }
         }
       }
     }
-    const kx = this.w / MASK_W, ky = this.h / MASK_H;
-    if (!n) return { x: this.w * 0.3, y: this.h * 0.2, w: this.w * 0.4, h: this.h * 0.8, cx: this.w / 2, cy: this.h * 0.6 };
-    return { x: x0 * kx, y: y0 * ky, w: (x1 - x0 + 1) * kx, h: (y1 - y0 + 1) * ky, cx: (sx / n) * kx, cy: (sy / n) * ky };
+    const kx = this.w / MASK_W,
+      ky = this.h / MASK_H;
+    if (!n)
+      return {
+        x: this.w * 0.3,
+        y: this.h * 0.2,
+        w: this.w * 0.4,
+        h: this.h * 0.8,
+        cx: this.w / 2,
+        cy: this.h * 0.6,
+      };
+    return {
+      x: x0 * kx,
+      y: y0 * ky,
+      w: (x1 - x0 + 1) * kx,
+      h: (y1 - y0 + 1) * ky,
+      cx: (sx / n) * kx,
+      cy: (sy / n) * ky,
+    };
   }
 
   /** Forget the background plate (e.g. after the camera moved). */

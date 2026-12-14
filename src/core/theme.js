@@ -10,7 +10,8 @@ function impulse(ctx, seconds = 3.2, decay = 3) {
   const buf = ctx.createBuffer(2, len, ctx.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
     const d = buf.getChannelData(ch);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    for (let i = 0; i < len; i++)
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
   }
   return buf;
 }
@@ -80,8 +81,12 @@ function flute(ctx, out, noise, t, dur, midi, vel = 0.22) {
   bg.gain.linearRampToValueAtTime(0, t + dur);
   b.connect(bp).connect(bg).connect(out);
 
-  for (const n of [o1, o2, lfo]) { n.start(t); n.stop(t + dur + 0.1); }
-  b.start(t, Math.random()); b.stop(t + dur + 0.1);
+  for (const n of [o1, o2, lfo]) {
+    n.start(t);
+    n.stop(t + dur + 0.1);
+  }
+  b.start(t, Math.random());
+  b.stop(t + dur + 0.1);
 }
 
 /** Choir-ish pad: detuned saws through vowel formants. */
@@ -90,8 +95,16 @@ function choir(ctx, out, t, dur, midis, vel = 0.05) {
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass';
   lp.frequency.value = 1800;
-  const f1 = ctx.createBiquadFilter(); f1.type = 'peaking'; f1.frequency.value = 650; f1.gain.value = 10; f1.Q.value = 2;
-  const f2 = ctx.createBiquadFilter(); f2.type = 'peaking'; f2.frequency.value = 1100; f2.gain.value = 7; f2.Q.value = 3;
+  const f1 = ctx.createBiquadFilter();
+  f1.type = 'peaking';
+  f1.frequency.value = 650;
+  f1.gain.value = 10;
+  f1.Q.value = 2;
+  const f2 = ctx.createBiquadFilter();
+  f2.type = 'peaking';
+  f2.frequency.value = 1100;
+  f2.gain.value = 7;
+  f2.Q.value = 3;
   const env = ctx.createGain();
   env.gain.setValueAtTime(0, t);
   env.gain.linearRampToValueAtTime(vel, t + 2.5);
@@ -123,7 +136,8 @@ function drum(ctx, out, noise, t, vel = 0.9, pitch = 62) {
   g.gain.setValueAtTime(vel, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
   o.connect(g).connect(out);
-  o.start(t); o.stop(t + 1.2);
+  o.start(t);
+  o.stop(t + 1.2);
 
   const n = ctx.createBufferSource();
   n.buffer = noise;
@@ -134,7 +148,8 @@ function drum(ctx, out, noise, t, vel = 0.9, pitch = 62) {
   ng.gain.setValueAtTime(vel * 0.6, t);
   ng.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
   n.connect(lp).connect(ng).connect(out);
-  n.start(t, Math.random()); n.stop(t + 0.2);
+  n.start(t, Math.random());
+  n.stop(t + 0.2);
 }
 
 /** One harsh crow call. */
@@ -161,8 +176,14 @@ function caw(ctx, out, noise, t, base = 720, len = 0.26, vel = 0.35) {
   const ng = ctx.createGain();
   ng.gain.value = 0.35;
 
-  const f1 = ctx.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 1300; f1.Q.value = 3;
-  const f2 = ctx.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 2600; f2.Q.value = 4;
+  const f1 = ctx.createBiquadFilter();
+  f1.type = 'bandpass';
+  f1.frequency.value = 1300;
+  f1.Q.value = 3;
+  const f2 = ctx.createBiquadFilter();
+  f2.type = 'bandpass';
+  f2.frequency.value = 2600;
+  f2.Q.value = 4;
   const mix = ctx.createGain();
   o.connect(mix);
   n.connect(ng).connect(mix);
@@ -170,9 +191,12 @@ function caw(ctx, out, noise, t, base = 720, len = 0.26, vel = 0.35) {
   mix.connect(f2).connect(env);
   env.connect(out);
 
-  o.start(t); o.stop(t + len + 0.05);
-  am.start(t); am.stop(t + len + 0.05);
-  n.start(t, Math.random()); n.stop(t + len + 0.05);
+  o.start(t);
+  o.stop(t + len + 0.05);
+  am.start(t);
+  am.stop(t + len + 0.05);
+  n.start(t, Math.random());
+  n.stop(t + len + 0.05);
 }
 
 /** Flock taking off: bursts of filtered noise at wing-beat rate. */
@@ -194,7 +218,8 @@ function flutter(ctx, out, noise, t, dur = 2.2, vel = 0.5, rate = 11) {
     g.gain.linearRampToValueAtTime(v * 0.1, tt + 0.07);
   }
   n.connect(bp).connect(g).connect(out);
-  n.start(t); n.stop(t + dur + 0.1);
+  n.start(t);
+  n.stop(t + dur + 0.1);
 }
 
 /** ~26 s original cue. */
@@ -206,7 +231,9 @@ export async function renderTheme() {
   wet.gain.value = 0.45;
   const noise = noiseBuffer(ctx);
 
-  const D3 = 50, A2 = 45, D2 = 38;
+  const D3 = 50,
+    A2 = 45,
+    D2 = 38;
   choir(ctx, dry, 0, dur, [D2, A2, D3], 0.035);
   choir(ctx, wet, 6, dur - 6, [D3 + 10, D3 + 7], 0.02);
 
@@ -219,11 +246,29 @@ export async function renderTheme() {
   drum(ctx, dry, noise, 12, 0.9, 52);
 
   // original melody, D "in" scale (D Eb G A Bb) — [semitones above D4, beats]
-  const D4 = 62, beat = 0.75;
+  const D4 = 62,
+    beat = 0.75;
   const phrase = [
-    [7, 2], [8, 1], [7, 1], [5, 1.5], [1, 0.5], [0, 3],
-    [-2, 1], [0, 1], [5, 1], [7, 2], [12, 1.5], [10, 0.5], [7, 4],
-    [8, 1], [7, 1], [5, 2], [1, 1], [0, 1], [-5, 2], [0, 4],
+    [7, 2],
+    [8, 1],
+    [7, 1],
+    [5, 1.5],
+    [1, 0.5],
+    [0, 3],
+    [-2, 1],
+    [0, 1],
+    [5, 1],
+    [7, 2],
+    [12, 1.5],
+    [10, 0.5],
+    [7, 4],
+    [8, 1],
+    [7, 1],
+    [5, 2],
+    [1, 1],
+    [0, 1],
+    [-5, 2],
+    [0, 4],
   ];
   let t = 2.2;
   for (const [st, beats] of phrase) {
@@ -256,12 +301,21 @@ export async function renderVanishSfx() {
   g.gain.linearRampToValueAtTime(0.35, 0.3);
   g.gain.exponentialRampToValueAtTime(0.001, 1.4);
   n.connect(lp).connect(g).connect(dry);
-  n.start(0); n.stop(1.5);
+  n.start(0);
+  n.stop(1.5);
 
   flutter(ctx, dry, noise, 0.15, 2.4, 0.55);
   flutter(ctx, wet, noise, 0.25, 2.0, 0.3, 9);
 
-  const calls = [[0.35, 760], [0.55, 640], [0.62, 820], [0.95, 700], [1.1, 600], [1.45, 780], [1.9, 690]];
+  const calls = [
+    [0.35, 760],
+    [0.55, 640],
+    [0.62, 820],
+    [0.95, 700],
+    [1.1, 600],
+    [1.45, 780],
+    [1.9, 690],
+  ];
   for (const [t, f] of calls) {
     const pan = ctx.createStereoPanner();
     pan.pan.value = Math.random() * 1.6 - 0.8;
@@ -289,7 +343,21 @@ export async function renderReappearSfx() {
 
 // ---------- per-effect sounds ----------
 
-function noiseHit(ctx, out, noise, t, { type = 'lowpass', from = 4000, to = 300, q = 0.7, dur = 0.6, vel = 0.5, attack = 0.01 } = {}) {
+function noiseHit(
+  ctx,
+  out,
+  noise,
+  t,
+  {
+    type = 'lowpass',
+    from = 4000,
+    to = 300,
+    q = 0.7,
+    dur = 0.6,
+    vel = 0.5,
+    attack = 0.01,
+  } = {},
+) {
   const n = ctx.createBufferSource();
   n.buffer = noise;
   n.loop = true;
@@ -309,7 +377,11 @@ function noiseHit(ctx, out, noise, t, { type = 'lowpass', from = 4000, to = 300,
 
 /** Wooden knock: a few inharmonic partials with a fast decay. */
 function knock(ctx, out, t, base = 190, vel = 0.5) {
-  for (const [mult, v, d] of [[1, 1, 0.25], [2.76, 0.45, 0.12], [5.4, 0.2, 0.06]]) {
+  for (const [mult, v, d] of [
+    [1, 1, 0.25],
+    [2.76, 0.45, 0.12],
+    [5.4, 0.2, 0.06],
+  ]) {
     const o = ctx.createOscillator();
     o.frequency.value = base * mult;
     const g = ctx.createGain();
@@ -344,7 +416,15 @@ function rustle(ctx, out, noise, t, dur, vel) {
   for (let i = 0; i < steps; i++) {
     const tt = t + (i / steps) * dur + Math.random() * 0.02;
     const env = Math.sin((i / steps) * Math.PI);
-    noiseHit(ctx, out, noise, tt, { type: 'highpass', from: 2500 + Math.random() * 3000, to: 2000, q: 1, dur: 0.05, vel: vel * env * (0.4 + Math.random() * 0.6), attack: 0.003 });
+    noiseHit(ctx, out, noise, tt, {
+      type: 'highpass',
+      from: 2500 + Math.random() * 3000,
+      to: 2000,
+      q: 1,
+      dur: 0.05,
+      vel: vel * env * (0.4 + Math.random() * 0.6),
+      attack: 0.003,
+    });
   }
 }
 
@@ -360,60 +440,104 @@ async function render(dur, build) {
 const SFX = {
   crows: { vanish: renderVanishSfx, appear: renderReappearSfx },
   logSwap: {
-    vanish: () => render(3, (c, d, w, n) => {
-      noiseHit(c, d, n, 0.1, { from: 2500, to: 200, dur: 0.7, vel: 0.7 });
-      noiseHit(c, w, n, 0.1, { from: 1800, to: 200, dur: 0.9, vel: 0.35 });
-      knock(c, d, 0.95, 170, 0.55); // log hits the ground
-      knock(c, w, 0.95, 170, 0.25);
-      knock(c, d, 1.12, 200, 0.2); // little bounce
-    }),
-    appear: () => render(2, (c, d, w, n) => {
-      noiseHit(c, d, n, 0.08, { from: 2800, to: 250, dur: 0.6, vel: 0.65 });
-    }),
+    vanish: () =>
+      render(3, (c, d, w, n) => {
+        noiseHit(c, d, n, 0.1, { from: 2500, to: 200, dur: 0.7, vel: 0.7 });
+        noiseHit(c, w, n, 0.1, { from: 1800, to: 200, dur: 0.9, vel: 0.35 });
+        knock(c, d, 0.95, 170, 0.55); // log hits the ground
+        knock(c, w, 0.95, 170, 0.25);
+        knock(c, d, 1.12, 200, 0.2); // little bounce
+      }),
+    appear: () =>
+      render(2, (c, d, w, n) => {
+        noiseHit(c, d, n, 0.08, { from: 2800, to: 250, dur: 0.6, vel: 0.65 });
+      }),
   },
   lightning: {
-    vanish: () => render(3, (c, d, w, n) => {
-      for (let i = 0; i < 10; i++) noiseHit(c, d, n, i * 0.03, { type: 'highpass', from: 5000, to: 3000, dur: 0.04, vel: 0.25, attack: 0.002 });
-      noiseHit(c, d, n, 0.32, { type: 'highpass', from: 6000, to: 800, dur: 0.35, vel: 0.8, attack: 0.002 }); // crack
-      noiseHit(c, w, n, 0.36, { from: 400, to: 60, dur: 2.2, vel: 0.6, attack: 0.08 }); // rumble
-      sweep(c, d, n, 0.32, 0.4, 3000, 500, 0.4, 3); // zip away
-    }),
-    appear: () => render(3, (c, d, w, n) => {
-      noiseHit(c, d, n, 0.16, { type: 'highpass', from: 7000, to: 900, dur: 0.4, vel: 0.85, attack: 0.002 });
-      noiseHit(c, w, n, 0.2, { from: 350, to: 50, dur: 2.4, vel: 0.65, attack: 0.1 });
-      drum(c, d, n, 0.18, 0.6, 50);
-    }),
+    vanish: () =>
+      render(3, (c, d, w, n) => {
+        for (let i = 0; i < 10; i++)
+          noiseHit(c, d, n, i * 0.03, {
+            type: 'highpass',
+            from: 5000,
+            to: 3000,
+            dur: 0.04,
+            vel: 0.25,
+            attack: 0.002,
+          });
+        noiseHit(c, d, n, 0.32, {
+          type: 'highpass',
+          from: 6000,
+          to: 800,
+          dur: 0.35,
+          vel: 0.8,
+          attack: 0.002,
+        }); // crack
+        noiseHit(c, w, n, 0.36, {
+          from: 400,
+          to: 60,
+          dur: 2.2,
+          vel: 0.6,
+          attack: 0.08,
+        }); // rumble
+        sweep(c, d, n, 0.32, 0.4, 3000, 500, 0.4, 3); // zip away
+      }),
+    appear: () =>
+      render(3, (c, d, w, n) => {
+        noiseHit(c, d, n, 0.16, {
+          type: 'highpass',
+          from: 7000,
+          to: 900,
+          dur: 0.4,
+          vel: 0.85,
+          attack: 0.002,
+        });
+        noiseHit(c, w, n, 0.2, {
+          from: 350,
+          to: 50,
+          dur: 2.4,
+          vel: 0.65,
+          attack: 0.1,
+        });
+        drum(c, d, n, 0.18, 0.6, 50);
+      }),
   },
   vortex: {
-    vanish: () => render(2.5, (c, d, w, n) => {
-      sweep(c, d, n, 0, 1.3, 200, 2400, 0.7, 6);
-      sweep(c, w, n, 0, 1.3, 150, 1800, 0.35, 4);
-      drum(c, d, n, 1.25, 0.6, 45); // the hole snaps shut
-    }),
-    appear: () => render(2.5, (c, d, w, n) => {
-      sweep(c, d, n, 0, 1.2, 2400, 200, 0.7, 6);
-      sweep(c, w, n, 0, 1.2, 1800, 150, 0.35, 4);
-    }),
+    vanish: () =>
+      render(2.5, (c, d, w, n) => {
+        sweep(c, d, n, 0, 1.3, 200, 2400, 0.7, 6);
+        sweep(c, w, n, 0, 1.3, 150, 1800, 0.35, 4);
+        drum(c, d, n, 1.25, 0.6, 45); // the hole snaps shut
+      }),
+    appear: () =>
+      render(2.5, (c, d, w, n) => {
+        sweep(c, d, n, 0, 1.2, 2400, 200, 0.7, 6);
+        sweep(c, w, n, 0, 1.2, 1800, 150, 0.35, 4);
+      }),
   },
   leaves: {
-    vanish: () => render(2.5, (c, d, w, n) => {
-      sweep(c, d, n, 0, 1.8, 400, 1500, 0.35, 1.5); // wind
-      rustle(c, d, n, 0.05, 1.6, 0.25);
-      rustle(c, w, n, 0.1, 1.5, 0.12);
-    }),
-    appear: () => render(2.5, (c, d, w, n) => {
-      sweep(c, d, n, 0, 1.7, 1500, 400, 0.35, 1.5);
-      rustle(c, d, n, 0.05, 1.5, 0.25);
-    }),
+    vanish: () =>
+      render(2.5, (c, d, w, n) => {
+        sweep(c, d, n, 0, 1.8, 400, 1500, 0.35, 1.5); // wind
+        rustle(c, d, n, 0.05, 1.6, 0.25);
+        rustle(c, w, n, 0.1, 1.5, 0.12);
+      }),
+    appear: () =>
+      render(2.5, (c, d, w, n) => {
+        sweep(c, d, n, 0, 1.7, 1500, 400, 0.35, 1.5);
+        rustle(c, d, n, 0.05, 1.5, 0.25);
+      }),
   },
   dust: {
-    vanish: () => render(2.8, (c, d, w, n) => {
-      sweep(c, d, n, 0, 2.2, 3000, 900, 0.3, 1.2); // soft hiss blowing away
-      sweep(c, w, n, 0.2, 2.2, 2200, 600, 0.2, 1);
-    }),
-    appear: () => render(2.5, (c, d, w, n) => {
-      sweep(c, d, n, 0, 1.8, 900, 3000, 0.3, 1.2);
-    }),
+    vanish: () =>
+      render(2.8, (c, d, w, n) => {
+        sweep(c, d, n, 0, 2.2, 3000, 900, 0.3, 1.2); // soft hiss blowing away
+        sweep(c, w, n, 0.2, 2.2, 2200, 600, 0.2, 1);
+      }),
+    appear: () =>
+      render(2.5, (c, d, w, n) => {
+        sweep(c, d, n, 0, 1.8, 900, 3000, 0.3, 1.2);
+      }),
   },
 };
 
@@ -427,6 +551,7 @@ export const SFX_IDS = Object.keys(SFX);
 /** Convert an AudioBuffer to transferable PCM. */
 export function toPCM(buf) {
   const channels = [];
-  for (let c = 0; c < buf.numberOfChannels; c++) channels.push(buf.getChannelData(c).slice());
+  for (let c = 0; c < buf.numberOfChannels; c++)
+    channels.push(buf.getChannelData(c).slice());
   return { sampleRate: buf.sampleRate, channels };
 }

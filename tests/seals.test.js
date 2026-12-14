@@ -4,7 +4,14 @@ import { classifySeal, SealTracker } from '../src/core/seals.js';
 
 // Build a synthetic upright right hand (pixel coords, y down).
 // ext: which of [index, middle, ring, pinky] are extended; thumbOut; spread = gap between index & middle
-function hand({ ext = [1, 1, 1, 1], thumbOut = true, spread = 0, ox = 300, oy = 400, s = 100 } = {}) {
+function hand({
+  ext = [1, 1, 1, 1],
+  thumbOut = true,
+  spread = 0,
+  ox = 300,
+  oy = 400,
+  s = 100,
+} = {}) {
   const P = (x, y) => ({ x: ox + x * s, y: oy - y * s });
   const lm = new Array(21);
   lm[0] = P(0, 0);
@@ -39,31 +46,52 @@ function hand({ ext = [1, 1, 1, 1], thumbOut = true, spread = 0, ox = 300, oy = 
 }
 
 test('one-hand seal: index + middle together, others curled', () => {
-  assert.equal(classifySeal([hand({ ext: [1, 1, 0, 0], thumbOut: false })]), 'twoFinger');
+  assert.equal(
+    classifySeal([hand({ ext: [1, 1, 0, 0], thumbOut: false })]),
+    'twoFinger',
+  );
 });
 
 test('V sign when the two fingers are spread', () => {
-  assert.equal(classifySeal([hand({ ext: [1, 1, 0, 0], thumbOut: false, spread: 0.9 })]), 'vSign');
+  assert.equal(
+    classifySeal([hand({ ext: [1, 1, 0, 0], thumbOut: false, spread: 0.9 })]),
+    'vSign',
+  );
 });
 
 test('open palm', () => {
-  assert.equal(classifySeal([hand({ ext: [1, 1, 1, 1], spread: 0.5 })]), 'openPalm');
+  assert.equal(
+    classifySeal([hand({ ext: [1, 1, 1, 1], spread: 0.5 })]),
+    'openPalm',
+  );
 });
 
 test('fist', () => {
-  assert.equal(classifySeal([hand({ ext: [0, 0, 0, 0], thumbOut: false })]), 'fist');
+  assert.equal(
+    classifySeal([hand({ ext: [0, 0, 0, 0], thumbOut: false })]),
+    'fist',
+  );
 });
 
 test('horns: index + pinky', () => {
-  assert.equal(classifySeal([hand({ ext: [1, 0, 0, 1], thumbOut: false })]), 'horns');
+  assert.equal(
+    classifySeal([hand({ ext: [1, 0, 0, 1], thumbOut: false })]),
+    'horns',
+  );
 });
 
 test('point: index only', () => {
-  assert.equal(classifySeal([hand({ ext: [1, 0, 0, 0], thumbOut: false })]), 'point');
+  assert.equal(
+    classifySeal([hand({ ext: [1, 0, 0, 0], thumbOut: false })]),
+    'point',
+  );
 });
 
 test('three fingers: index + middle + ring, pinky curled', () => {
-  assert.equal(classifySeal([hand({ ext: [1, 1, 1, 0], thumbOut: false, spread: 0.3 })]), 'threeFingers');
+  assert.equal(
+    classifySeal([hand({ ext: [1, 1, 1, 0], thumbOut: false, spread: 0.3 })]),
+    'threeFingers',
+  );
 });
 
 test('thumbs up: thumb raised, fingers curled', () => {

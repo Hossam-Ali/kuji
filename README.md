@@ -16,8 +16,8 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
 
 ## Features
 
-- **8 one-hand seals, 6 effects.** MediaPipe hand tracking recognizes 8 seals. Each one can be mapped to any effect, to *reappear* or to nothing.
-- **Mix and match.** While you're hidden, any effect seal brings you back with *its* effect: leave in crows, return in lightning.
+- **8 one-hand seals, 6 effects.** MediaPipe hand tracking recognizes 8 seals. Each one can be mapped to any effect, to _reappear_ or to nothing.
+- **Mix and match.** While you're hidden, any effect seal brings you back with _its_ effect: leave in crows, return in lightning.
 - **Effects** (all drawn procedurally, no image assets):
   - **Murder of Crows:** you darken, then dissolve into crows and feathers that scatter. They fly back in to rebuild you.
   - **Log Swap:** the same cloud, but a wooden log is left standing where you were, and it topples over.
@@ -49,23 +49,23 @@ No build step is needed: the MediaPipe runtime and models are already in `vendor
 ## Use it in a call
 
 1. Join a call on one of the supported sites with your camera on. If you were already in the call, turn the camera off and on again.
-2. With your **right hand**, hold any effect seal for about half a second, for example the *one-hand seal* (index and middle finger raised and pressed together) for crows.
+2. With your **right hand**, hold any effect seal for about half a second, for example the _one-hand seal_ (index and middle finger raised and pressed together) for crows.
 3. Show an **open palm**, or any other effect seal, to come back.
 
 Everyone in the call sees exactly what the Dojo shows.
 
 ### Seals and default effects
 
-| Seal | How to make it | Default effect |
-|---|---|---|
-| One-hand seal | Index and middle finger raised and pressed together; ring and pinky curled; thumb tucked | Murder of Crows |
-| Thumbs up | Thumb raised, other four fingers curled | Log Swap |
-| Three fingers | Index, middle and ring finger raised, pinky curled | *(free: pick an effect in the popup)* |
-| V sign | Index and middle finger raised and spread apart | Flash Step |
-| Fist | All fingers curled, knuckles to the camera | Vortex |
-| Horns | Index and pinky raised, middle and ring curled | Leaf Whirlwind |
-| Point up | Only the index finger raised | Drift Away |
-| Open palm | All five fingers spread, palm to the camera | Reappear |
+| Seal          | How to make it                                                                           | Default effect                        |
+| ------------- | ---------------------------------------------------------------------------------------- | ------------------------------------- |
+| One-hand seal | Index and middle finger raised and pressed together; ring and pinky curled; thumb tucked | Murder of Crows                       |
+| Thumbs up     | Thumb raised, other four fingers curled                                                  | Log Swap                              |
+| Three fingers | Index, middle and ring finger raised, pinky curled                                       | _(free: pick an effect in the popup)_ |
+| V sign        | Index and middle finger raised and spread apart                                          | Flash Step                            |
+| Fist          | All fingers curled, knuckles to the camera                                               | Vortex                                |
+| Horns         | Index and pinky raised, middle and ring curled                                           | Leaf Whirlwind                        |
+| Point up      | Only the index finger raised                                                             | Drift Away                            |
+| Open palm     | All five fingers spread, palm to the camera                                              | Reappear                              |
 
 Change any of these in the popup. The Dojo has a button for each effect, so you can preview it without making the seal. It also labels each tracked hand: the hand that makes seals is red, the ignored one grey.
 
@@ -76,7 +76,7 @@ has seen the room behind you. Until it has, the spot where you stand is filled i
 ## Settings (toolbar popup)
 
 Turn effects in calls on or off · seal hand (right, left or either) · what each seal does · hotkey effect · hold time · auto-reappear timer · crow count ·
-red eyes · music (built-in, your own file, or none) · crow sounds · volume · *I hear it* · *the call hears it*
+red eyes · music (built-in, your own file, or none) · crow sounds · volume · _I hear it_ · _the call hears it_
 (mixes the sound into your mic; rejoin the call after changing it).
 
 ## How it works

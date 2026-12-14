@@ -1,77 +1,128 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<link rel="stylesheet" href="popup.css">
-</head>
-<body>
-  <header>
-    <img src="../../icons/icon48.png" alt="">
-    <div>
-      <h1>Kuji</h1>
-      <p>Hand-seal camera FX</p>
-    </div>
-    <label class="switch" title="Apply effects to your camera in video calls">
-      <input type="checkbox" data-key="enabled"><span></span>
-    </label>
-  </header>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="../../icons/icon48.png" alt="" />
+      <div>
+        <h1>Kuji</h1>
+        <p>Hand-seal camera FX</p>
+      </div>
+      <label class="switch" title="Apply effects to your camera in video calls">
+        <input type="checkbox" data-key="enabled" /><span></span>
+      </label>
+    </header>
 
-  <section>
-    <h2>Seals → effects</h2>
-    <label>Seal hand
-      <select data-key="hand">
-        <option value="right">Right hand only</option>
-        <option value="left">Left hand only</option>
-        <option value="any">Either hand</option>
-      </select>
-    </label>
-    <div id="sealMap"></div>
-    <label class="row"><input type="checkbox" data-key="anySealReappears"> While hidden, any effect seal brings you back (with its effect)</label>
-    <label>Hotkey effect
-      <select data-key="hotkeyEffect"></select>
-    </label>
-    <label>Hold time <output data-for="holdMs"></output>
-      <input type="range" min="200" max="1200" step="50" data-key="holdMs" data-num>
-    </label>
-    <label>Auto-reappear <output data-for="autoReappearSec"></output>
-      <input type="range" min="0" max="30" step="1" data-key="autoReappearSec" data-num>
-    </label>
-  </section>
+    <section>
+      <h2>Seals → effects</h2>
+      <label
+        >Seal hand
+        <select data-key="hand">
+          <option value="right">Right hand only</option>
+          <option value="left">Left hand only</option>
+          <option value="any">Either hand</option>
+        </select>
+      </label>
+      <div id="sealMap"></div>
+      <label class="row"
+        ><input type="checkbox" data-key="anySealReappears" /> While hidden, any
+        effect seal brings you back (with its effect)</label
+      >
+      <label
+        >Hotkey effect
+        <select data-key="hotkeyEffect"></select>
+      </label>
+      <label
+        >Hold time <output data-for="holdMs"></output>
+        <input
+          type="range"
+          min="200"
+          max="1200"
+          step="50"
+          data-key="holdMs"
+          data-num
+        />
+      </label>
+      <label
+        >Auto-reappear <output data-for="autoReappearSec"></output>
+        <input
+          type="range"
+          min="0"
+          max="30"
+          step="1"
+          data-key="autoReappearSec"
+          data-num
+        />
+      </label>
+    </section>
 
-  <section>
-    <h2>Look</h2>
-    <label>Crows <output data-for="crowCount"></output>
-      <input type="range" min="20" max="160" step="10" data-key="crowCount" data-num>
-    </label>
-    <label class="row"><input type="checkbox" data-key="redEyes"> A few crows have red eyes</label>
-  </section>
+    <section>
+      <h2>Look</h2>
+      <label
+        >Crows <output data-for="crowCount"></output>
+        <input
+          type="range"
+          min="20"
+          max="160"
+          step="10"
+          data-key="crowCount"
+          data-num
+        />
+      </label>
+      <label class="row"
+        ><input type="checkbox" data-key="redEyes" /> A few crows have red
+        eyes</label
+      >
+    </section>
 
-  <section>
-    <h2>Sound</h2>
-    <label>Music
-      <select data-key="music">
-        <option value="builtin">Built-in theme (original)</option>
-        <option value="custom">My own audio file</option>
-        <option value="off">None</option>
-      </select>
-    </label>
-    <div id="custom" hidden>
-      <input type="file" id="file" accept="audio/*">
-      <small id="fileName"></small>
-    </div>
-    <label class="row"><input type="checkbox" data-key="sfx"> Effect sounds</label>
-    <label>Volume <output data-for="volume"></output>
-      <input type="range" min="0" max="1" step="0.05" data-key="volume" data-num>
-    </label>
-    <label class="row"><input type="checkbox" data-key="playLocal"> I hear it</label>
-    <label class="row"><input type="checkbox" data-key="shareAudio"> The call hears it <em>(mixed into mic, rejoin call to apply)</em></label>
-  </section>
+    <section>
+      <h2>Sound</h2>
+      <label
+        >Music
+        <select data-key="music">
+          <option value="builtin">Built-in theme (original)</option>
+          <option value="custom">My own audio file</option>
+          <option value="off">None</option>
+        </select>
+      </label>
+      <div id="custom" hidden>
+        <input type="file" id="file" accept="audio/*" />
+        <small id="fileName"></small>
+      </div>
+      <label class="row"
+        ><input type="checkbox" data-key="sfx" /> Effect sounds</label
+      >
+      <label
+        >Volume <output data-for="volume"></output>
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.05"
+          data-key="volume"
+          data-num
+        />
+      </label>
+      <label class="row"
+        ><input type="checkbox" data-key="playLocal" /> I hear it</label
+      >
+      <label class="row"
+        ><input type="checkbox" data-key="shareAudio" /> The call hears it
+        <em>(mixed into mic, rejoin call to apply)</em></label
+      >
+    </section>
 
-  <footer>
-    <button id="toggle">Vanish / reappear</button>
-    <button id="dojo" class="primary">Open Dojo</button>
-  </footer>
-  <p class="hint">Hotkey: <kbd id="hotkey">Alt+Shift+K</kbd>. Works in Meet, Zoom, Teams, Discord, Whereby, Jitsi, Webex and Slack (web).</p>
-  <script type="module" src="popup.js"></script>
-</body>
+    <footer>
+      <button id="toggle">Vanish / reappear</button>
+      <button id="dojo" class="primary">Open Dojo</button>
+    </footer>
+    <p class="hint">
+      Hotkey: <kbd id="hotkey">Alt+Shift+K</kbd>. Works in Meet, Zoom, Teams,
+      Discord, Whereby, Jitsi, Webex and Slack (web).
+    </p>
+    <script type="module" src="popup.js"></script>
+  </body>
 </html>

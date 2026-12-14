@@ -6,7 +6,14 @@ import { LeavesEffect } from './leaves.js';
 import { DustEffect } from './dust.js';
 
 export const EFFECTS = Object.fromEntries(
-  [CrowsEffect, LogSwapEffect, LightningEffect, VortexEffect, LeavesEffect, DustEffect].map((E) => [E.id, E]),
+  [
+    CrowsEffect,
+    LogSwapEffect,
+    LightningEffect,
+    VortexEffect,
+    LeavesEffect,
+    DustEffect,
+  ].map((E) => [E.id, E]),
 );
 
 /** id -> label, plus the two special actions a seal can have. */

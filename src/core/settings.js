@@ -27,16 +27,25 @@ export const DEFAULT_SETTINGS = {
 };
 
 export async function loadSettings() {
-  if (typeof chrome === 'undefined' || !chrome.storage) return { ...DEFAULT_SETTINGS };
+  if (typeof chrome === 'undefined' || !chrome.storage)
+    return { ...DEFAULT_SETTINGS };
   const s = await chrome.storage.sync.get(DEFAULT_SETTINGS);
   if (s.mapVersion !== DEFAULT_SETTINGS.mapVersion) {
     // the default map changed (e.g. Smoke Puff removed): start from the new one
     s.sealEffects = { ...DEFAULT_SETTINGS.sealEffects };
     s.mapVersion = DEFAULT_SETTINGS.mapVersion;
     if (s.hotkeyEffect === 'smoke') s.hotkeyEffect = 'crows';
-    chrome.storage.sync.set({ sealEffects: s.sealEffects, mapVersion: s.mapVersion, hotkeyEffect: s.hotkeyEffect });
+    chrome.storage.sync.set({
+      sealEffects: s.sealEffects,
+      mapVersion: s.mapVersion,
+      hotkeyEffect: s.hotkeyEffect,
+    });
   }
-  return { ...DEFAULT_SETTINGS, ...s, sealEffects: { ...DEFAULT_SETTINGS.sealEffects, ...s.sealEffects } };
+  return {
+    ...DEFAULT_SETTINGS,
+    ...s,
+    sealEffects: { ...DEFAULT_SETTINGS.sealEffects, ...s.sealEffects },
+  };
 }
 
 export function onSettingsChanged(fn) {

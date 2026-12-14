@@ -7,14 +7,19 @@ const APPEAR_AT = 0.2; // s
 
 /** Jagged bolt between two points (midpoint displacement) with optional branches. */
 function bolt(x1, y1, x2, y2, rough, depth = 5, branches = true, out = []) {
-  let pts = [[x1, y1], [x2, y2]];
+  let pts = [
+    [x1, y1],
+    [x2, y2],
+  ];
   let off = rough;
   for (let d = 0; d < depth; d++) {
     const next = [pts[0]];
     for (let i = 1; i < pts.length; i++) {
-      const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+      const [ax, ay] = pts[i - 1],
+        [bx, by] = pts[i];
       const len = Math.hypot(bx - ax, by - ay) || 1;
-      const nx = -(by - ay) / len, ny = (bx - ax) / len;
+      const nx = -(by - ay) / len,
+        ny = (bx - ax) / len;
       const k = (Math.random() * 2 - 1) * off;
       next.push([(ax + bx) / 2 + nx * k, (ay + by) / 2 + ny * k], pts[i]);
     }
@@ -29,8 +34,20 @@ function bolt(x1, y1, x2, y2, rough, depth = 5, branches = true, out = []) {
         const a = Math.atan2(y2 - y1, x2 - x1) + rand(-1, 1);
         const l = Math.hypot(x2 - x1, y2 - y1) * rand(0.12, 0.3);
         const sub = [];
-        bolt(px, py, px + Math.cos(a) * l, py + Math.sin(a) * l, rough * 0.35, 3, false, sub);
-        sub.forEach((b) => { b.w = 0.5; out.push(b); });
+        bolt(
+          px,
+          py,
+          px + Math.cos(a) * l,
+          py + Math.sin(a) * l,
+          rough * 0.35,
+          3,
+          false,
+          sub,
+        );
+        sub.forEach((b) => {
+          b.w = 0.5;
+          out.push(b);
+        });
       }
     }
   }
@@ -43,7 +60,10 @@ function drawBolts(O, bolts, scale, alpha) {
   O.globalAlpha = alpha;
   O.lineJoin = 'round';
   O.lineCap = 'round';
-  for (const [color, width, blur] of [['rgba(120,190,255,0.9)', 7, 22], ['#ffffff', 2.2, 6]]) {
+  for (const [color, width, blur] of [
+    ['rgba(120,190,255,0.9)', 7, 22],
+    ['#ffffff', 2.2, 6],
+  ]) {
     O.strokeStyle = color;
     O.shadowColor = '#6fc3ff';
     O.shadowBlur = blur * scale;
@@ -71,7 +91,8 @@ export class LightningEffect {
     this.nextBolt = 0;
     this.dir = Math.random() < 0.5 ? -1 : 1;
     this.b = E.personBounds();
-    if (!this.ghost || this.ghost.width !== E.w || this.ghost.height !== E.h) [this.ghost, this.ghostCtx] = canvas(E.w, E.h);
+    if (!this.ghost || this.ghost.width !== E.w || this.ghost.height !== E.h)
+      [this.ghost, this.ghostCtx] = canvas(E.w, E.h);
     this.ghostReady = false;
     this.flash = 0;
   }
@@ -83,7 +104,9 @@ export class LightningEffect {
 
   styleLayer(L, s, E) {
     // electric glow on the body
-    const a = !s.appearing ? 0.75 * smooth(0, VANISH_AT, s.el) : 0.8 * (1 - smooth(APPEAR_AT, s.appearing ? 0.85 : 1, s.el));
+    const a = !s.appearing
+      ? 0.75 * smooth(0, VANISH_AT, s.el)
+      : 0.8 * (1 - smooth(APPEAR_AT, s.appearing ? 0.85 : 1, s.el));
     tint(L, E.w, E.h, '#9fd8ff', a * 0.6, 'source-atop');
     if (!s.appearing && s.el < VANISH_AT) {
       // remember how you looked for the afterimages
@@ -107,21 +130,46 @@ export class LightningEffect {
           // crackles around the body, getting denser
           const n = 2 + Math.round(5 * smooth(0, VANISH_AT, s.el));
           for (let i = 0; i < n; i++) {
-            const x = b.x + Math.random() * b.w, y = b.y + Math.random() * b.h;
-            const a = rand(0, Math.PI * 2), l = rand(0.06, 0.16) * h;
-            bolt(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, l * 0.35, 4, false, this.bolts);
+            const x = b.x + Math.random() * b.w,
+              y = b.y + Math.random() * b.h;
+            const a = rand(0, Math.PI * 2),
+              l = rand(0.06, 0.16) * h;
+            bolt(
+              x,
+              y,
+              x + Math.cos(a) * l,
+              y + Math.sin(a) * l,
+              l * 0.35,
+              4,
+              false,
+              this.bolts,
+            );
           }
         }
         if (s.appearing && s.el < APPEAR_AT + 0.25) {
           const tx = b.cx + rand(-0.05, 0.05) * w;
-          bolt(tx + rand(-0.15, 0.15) * w, -0.05 * h, tx, b.y + b.h * 0.6, 0.12 * h, 6, true, this.bolts);
+          bolt(
+            tx + rand(-0.15, 0.15) * w,
+            -0.05 * h,
+            tx,
+            b.y + b.h * 0.6,
+            0.12 * h,
+            6,
+            true,
+            this.bolts,
+          );
         }
       }
       drawBolts(O, this.bolts, scale, 1);
     }
 
     // afterimages streaking away
-    if (!s.appearing && this.ghostReady && s.el >= VANISH_AT && s.el < VANISH_AT + 0.45) {
+    if (
+      !s.appearing &&
+      this.ghostReady &&
+      s.el >= VANISH_AT &&
+      s.el < VANISH_AT + 0.45
+    ) {
       const k = (s.el - VANISH_AT) / 0.45;
       O.save();
       for (let i = 5; i >= 1; i--) {
@@ -146,7 +194,8 @@ export class LightningEffect {
     // flash
     const flashAt = s.appearing ? APPEAR_AT * 0.9 : VANISH_AT;
     let f = 0;
-    if (s.phase === 'vanishing' || s.phase === 'appearing') f = s.el < flashAt ? 0 : 1 - smooth(flashAt, flashAt + 0.3, s.el);
+    if (s.phase === 'vanishing' || s.phase === 'appearing')
+      f = s.el < flashAt ? 0 : 1 - smooth(flashAt, flashAt + 0.3, s.el);
     if (f > 0.01) {
       O.fillStyle = `rgba(235,246,255,${0.85 * f})`;
       O.fillRect(0, 0, w, h);

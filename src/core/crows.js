@@ -7,7 +7,16 @@ const rand = (a, b) => a + Math.random() * (b - a);
  * Draw one crow. Local space: beak points to +x, body length ~2 units.
  * @param {number} flap -1..1 wing position
  */
-export function drawCrow(ctx, x, y, size, heading, flap, alpha = 1, eye = false) {
+export function drawCrow(
+  ctx,
+  x,
+  y,
+  size,
+  heading,
+  flap,
+  alpha = 1,
+  eye = false,
+) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(heading);
@@ -127,13 +136,15 @@ export class Flock {
   /** Crow bursting out of the body, flying away from `center`. */
   spawnFleeing(x, y, center, h) {
     const away = Math.atan2(y - center.y, x - center.x);
-    const dir = away * 0.55 + -Math.PI / 2 * 0.45 + rand(-0.6, 0.6); // biased upward
+    const dir = away * 0.55 + (-Math.PI / 2) * 0.45 + rand(-0.6, 0.6); // biased upward
     const speed = rand(0.25, 0.55) * h;
     this.crows.push({
-      x, y,
+      x,
+      y,
       vx: Math.cos(dir) * speed,
       vy: Math.sin(dir) * speed,
-      ax: 0, ay: -0.12 * h,
+      ax: 0,
+      ay: -0.12 * h,
       size: rand(0.018, 0.034) * h,
       grow: Math.random() < 0.22 ? rand(1.2, 2.4) : rand(0, 0.25), // some fly toward the camera
       phase: rand(0, TAU),
@@ -151,7 +162,12 @@ export class Flock {
     const x = side === 0 ? -0.08 * w : side === 1 ? 1.08 * w : rand(0, w);
     const y = side === 2 ? -0.1 * h : rand(-0.1 * h, 0.7 * h);
     this.crows.push({
-      x, y, sx: x, sy: y, tx, ty,
+      x,
+      y,
+      sx: x,
+      sy: y,
+      tx,
+      ty,
       cx: (x + tx) / 2 + rand(-0.25, 0.25) * w,
       cy: Math.min(y, ty) - rand(0.05, 0.3) * h,
       size: rand(0.02, 0.034) * h,
@@ -166,7 +182,8 @@ export class Flock {
 
   spawnFeather(x, y, h) {
     this.feathers.push({
-      x, y,
+      x,
+      y,
       vx: rand(-0.08, 0.08) * h,
       vy: rand(-0.12, 0.02) * h,
       size: rand(0.006, 0.013) * h,
@@ -189,7 +206,8 @@ export class Flock {
         c.vy *= 1 + 0.9 * dt;
         c.x += c.vx * dt;
         c.y += c.vy * dt;
-        const off = c.x < -0.2 * w || c.x > 1.2 * w || c.y < -0.25 * h || c.y > 1.2 * h;
+        const off =
+          c.x < -0.2 * w || c.x > 1.2 * w || c.y < -0.25 * h || c.y > 1.2 * h;
         if (c.age > c.life || off) this.crows.splice(i, 1);
       } else if (c.age > c.life) {
         this.crows.splice(i, 1);
@@ -219,8 +237,18 @@ export class Flock {
       if (c.mode === 'flee') {
         const t = c.age / c.life;
         const size = c.size * (1 + c.grow * t * t);
-        const alpha = t > 0.75 ? Math.max(0, (1 - t) / 0.25) : Math.min(1, c.age / 0.12);
-        drawCrow(ctx, c.x, c.y, size, Math.atan2(c.vy, c.vx), flap, alpha, c.eye);
+        const alpha =
+          t > 0.75 ? Math.max(0, (1 - t) / 0.25) : Math.min(1, c.age / 0.12);
+        drawCrow(
+          ctx,
+          c.x,
+          c.y,
+          size,
+          Math.atan2(c.vy, c.vx),
+          flap,
+          alpha,
+          c.eye,
+        );
       } else {
         // quadratic bezier from start to target; shrink and fade on arrival
         const t = Math.min(1, c.age / c.life);
@@ -231,7 +259,16 @@ export class Flock {
         const dx = 2 * u * (c.cx - c.sx) + 2 * e * (c.tx - c.cx);
         const dy = 2 * u * (c.cy - c.sy) + 2 * e * (c.ty - c.cy);
         const size = c.size * (t > 0.8 ? 1 - (t - 0.8) * 3.5 : 1);
-        drawCrow(ctx, x, y, Math.max(0.1, size), Math.atan2(dy, dx), flap, 1, c.eye);
+        drawCrow(
+          ctx,
+          x,
+          y,
+          Math.max(0.1, size),
+          Math.atan2(dy, dx),
+          flap,
+          1,
+          c.eye,
+        );
       }
     }
   }
