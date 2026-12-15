@@ -38,7 +38,7 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
 - **Shortcut keys.** Each effect has its own key, `Alt+1` … `Alt+0` by default (`⌥1` … `⌥0` on a Mac). Press it to vanish with that effect, and press it again to come back. Change or clear any key in the popup. Keys work in the call tab and in the Dojo.
 - **Hotkey.** `Alt+K` (`⌥K` on a Mac) vanishes or reappears at any time, using an effect you choose, even with keys switched off. Change it at `chrome://extensions/shortcuts` (if you installed Kuji before version 0.3.0, it's still `Alt+Shift+K` there until you change it).
 - **Update notice.** When a new version is released, a red **NEW** badge appears on the Kuji icon, and the popup and Dojo say how to update.
-- **Private by design.** Everything runs locally: the models and runtime ship inside the extension, and no frames leave your machine except the ones the call already sends. The only other request is the once-a-day update check: it asks GitHub for the latest release's version number and sends nothing about you. Turn it off in the popup under **Updates**.
+- **Private by design.** Everything runs locally: the models and runtime ship inside the extension, and no frames leave your machine except the ones the call already sends. The only other request is the once-a-day update check: it asks GitHub for the latest release's version number and sends nothing about you. Turn it off in the popup under **Updates** (Chrome Web Store installs don't check: Chrome updates them). See the [privacy policy](PRIVACY.md).
 
 ## Install (developer mode)
 
@@ -146,14 +146,19 @@ npm install      # only needed to run tests or refresh the vendored MediaPipe
 npm test         # seal classifier + tracker unit tests
 npm run vendor   # re-copy MediaPipe runtime and re-download models
 npm run release -- 0.3.0   # publish a version: bump, tag, push, GitHub release
+npm run package  # build dist/kuji-<version>.zip for the Chrome Web Store
 ```
+
+Publishing on the Chrome Web Store: see [STORE.md](STORE.md) for the listing text and the privacy
+answers to paste into the dashboard.
 
 Only a **release** makes installed copies show the update notice; ordinary pushes to `main` don't.
 `npm run release` needs the GitHub CLI (`gh`, signed in) and a clean `main`. Add
 `--notes "what changed"` to write the notes yourself; otherwise GitHub lists the commits.
 
 To test the call hook without a real meeting, serve the repo (`python3 -m http.server 8765`) and open
-`http://localhost:8765/test-page/` with the extension loaded.
+`http://localhost:8765/test-page/` with the extension loaded. `test-page/trusted-types.html` does the
+same under Google Meet's strict Trusted Types rule.
 
 ## Roadmap
 

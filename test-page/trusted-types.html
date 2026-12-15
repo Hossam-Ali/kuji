@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <!-- like Google Meet: scripts may only use Trusted Types for script URLs -->
+    <meta http-equiv="Content-Security-Policy" content="require-trusted-types-for 'script'" />
+    <title>Kuji call test (Trusted Types)</title>
+    <style>
+      body {
+        background: #111;
+        color: #eee;
+        font: 14px system-ui;
+        margin: 20px;
+      }
+      video {
+        width: 640px;
+        background: #000;
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h3>Fake "video call" page that enforces Trusted Types, like Google Meet</h3>
+    <p>
+      Serve the repo root (e.g. <code>npx serve .</code> or
+      <code>python3 -m http.server 8765</code>) and open
+      <code>http://localhost:8765/test-page/</code> with the extension
+      installed. The page asks for your camera like a call site would; what you
+      see below is what other people in a call would see.
+    </p>
+    <button id="go">Join "call"</button> <button id="leave">Leave</button>
+    <p><video id="v" autoplay muted playsinline></video></p>
+    <script>
+      let stream;
+      document.getElementById('go').onclick = async () => {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 1280, height: 720 },
+          audio: true,
+        });
+        document.getElementById('v').srcObject = stream;
+        console.log(
+          'tracks',
+          stream.getTracks().map((t) => `${t.kind}:${t.label}`),
+        );
+      };
+      document.getElementById('leave').onclick = () =>
+        stream?.getTracks().forEach((t) => t.stop());
+    </script>
+  </body>
+</html>

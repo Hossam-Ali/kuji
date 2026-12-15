@@ -11,6 +11,7 @@ import { roomKey, loadRoom, saveRoom, forgetRoom } from '../core/room-store.js';
 
 const parentWin = window.parent;
 const post = (msg, transfer = []) => parentWin.postMessage(msg, '*', transfer);
+const tickers = new Map(); // id -> Worker
 
 let engine = null;
 let settings = await loadSettings();
@@ -75,6 +76,20 @@ window.addEventListener('message', (e) => {
     }
   } else if (m.kuji === 'command' && engine) {
     engine.trigger(m.action, m.effect);
+  } else if (m.kuji === 'ticker') {
+    // the page's frame clock (see EngineClient.ticker in inject.js)
+    let w = tickers.get(m.id);
+    if (m.fps > 0) {
+      if (!w) {
+        w = new Worker(new URL('./ticker.js', import.meta.url));
+        w.onmessage = () => post({ kuji: 'tick', id: m.id });
+        tickers.set(m.id, w);
+      }
+      w.postMessage(m.fps);
+    } else if (w) {
+      w.terminate();
+      tickers.delete(m.id);
+    }
   }
 });
 

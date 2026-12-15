@@ -19,6 +19,15 @@ export function compareVersions(a, b) {
   return 0;
 }
 
+/**
+ * Installed from the Chrome Web Store? Then Chrome updates Kuji by itself and
+ * the "git pull" notice would be wrong. Store installs get an update_url in
+ * their manifest; unpacked (developer mode) installs don't.
+ */
+export function isStoreInstall() {
+  return !!globalThis.chrome?.runtime?.getManifest?.().update_url;
+}
+
 function currentVersion() {
   return globalThis.chrome?.runtime?.getManifest?.().version ?? '0.0.0';
 }
@@ -29,7 +38,7 @@ function currentVersion() {
  */
 export async function getUpdateInfo() {
   const current = currentVersion();
-  if (!globalThis.chrome?.storage) return { available: false, current };
+  if (!globalThis.chrome?.storage || isStoreInstall()) return { available: false, current };
   const { [KEY]: u } = await chrome.storage.local.get(KEY);
   const { checkUpdates = true } = await chrome.storage.sync.get('checkUpdates');
   const available = !!(checkUpdates && u?.latest && compareVersions(u.latest, current) > 0);
@@ -41,7 +50,7 @@ export async function getUpdateInfo() {
  * Never throws: being offline or rate-limited just means "no news".
  */
 export async function checkForUpdate({ force = false, fetchFn = globalThis.fetch, now = Date.now() } = {}) {
-  if (!globalThis.chrome?.storage) return null;
+  if (!globalThis.chrome?.storage || isStoreInstall()) return null;
   const { checkUpdates = true } = await chrome.storage.sync.get('checkUpdates');
   if (!checkUpdates) return null;
   const { [KEY]: prev } = await chrome.storage.local.get(KEY);

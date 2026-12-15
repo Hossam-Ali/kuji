@@ -78,3 +78,13 @@ test('offline, rate-limited, no release yet or odd link -> safe', async () => {
   await checkForUpdate({ force: true, fetchFn: reply(200, { tag_name: 'v1.0.0', html_url: 'https://evil.example/x' }).fetchFn });
   assert.equal((await getUpdateInfo()).url, RELEASES_PAGE);
 });
+
+test('Chrome Web Store installs never check GitHub or show the notice', async () => {
+  const c = fakeChrome('0.2.0');
+  c.runtime.getManifest = () => ({ version: '0.2.0', update_url: 'https://clients2.google.com/service/update2/crx' });
+  const r = reply(200, { tag_name: 'v9.0.0' });
+  assert.equal(await checkForUpdate({ fetchFn: r.fetchFn, force: true }), null);
+  assert.equal(r.calls.length, 0);
+  c.storage.local.data.update = { latest: '9.0.0', checkedAt: 0 };
+  assert.equal((await getUpdateInfo()).available, false);
+});

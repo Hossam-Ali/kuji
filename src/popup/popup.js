@@ -2,7 +2,7 @@ import { loadSettings, keyBindingsOf } from '../core/settings.js';
 import { comboFromEvent, isAllowedCombo, formatCombo } from '../core/keys.js';
 import { SEALS } from '../core/seals.js';
 import { EFFECTS, SEAL_ACTIONS } from '../core/effects/index.js';
-import { checkForUpdate, renderUpdateBanner } from '../core/updates.js';
+import { checkForUpdate, renderUpdateBanner, isStoreInstall } from '../core/updates.js';
 
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 const fmt = {
@@ -176,6 +176,8 @@ chrome.commands.getAll((cmds) => {
 render();
 
 // "Kuji X is out" banner: show what we know now, then check (at most once a day)
+// store installs are updated by Chrome: no update check, no setting for it
+document.getElementById('updatesSection').hidden = isStoreInstall();
 const banner = document.getElementById('update');
 renderUpdateBanner(banner);
 checkForUpdate().then(() => renderUpdateBanner(banner));

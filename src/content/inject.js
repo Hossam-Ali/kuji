@@ -31,6 +31,8 @@
       this.failed = false;
       this.pending = new Map();
       this.nextId = 1;
+      this.tickers = new Map();
+      this.up = false; // the frame has started talking to us
       const f = (this.frame = document.createElement('iframe'));
       f.src = base + 'src/engine/engine.html';
       f.setAttribute('aria-hidden', 'true');
@@ -41,6 +43,8 @@
       window.addEventListener('message', (e) => {
         if (e.origin !== this.origin || e.source !== f.contentWindow || !e.data?.kuji) return;
         const m = e.data;
+        if (!this.up) { this.up = true; for (const tk of this.tickers.values()) this.#remoteTicker(tk, true); }
+        if (m.kuji === 'tick') return this.tickers.get(m.id)?.onTick();
         if (m.kuji === 'ready') this.ready = true;
         else if (m.kuji === 'failed') { this.failed = true; console.warn('[kuji] engine failed:', m.error); }
         else if (m.kuji === 'audio') sound.setPCM(m.name, m.pcm);
@@ -64,6 +68,37 @@
     }
     command(action) {
       this.frame.contentWindow?.postMessage({ kuji: 'command', action }, this.origin);
+    }
+    /**
+     * Call fn about fps times a second. Ticks come from a worker in the engine
+     * frame (an extension page), because call sites like Meet forbid the page
+     * from starting workers itself (Trusted Types). Until those ticks arrive, or
+     * if they stop, a page timer stands in.
+     */
+    ticker(fps, fn) {
+      const tk = { id: this.nextId++, fps, fn, remote: false, last: 0, timer: 0 };
+      const local = () => { clearInterval(tk.timer); tk.timer = setInterval(fn, 1000 / fps); };
+      tk.onTick = () => {
+        tk.last = performance.now();
+        if (!tk.remote) { tk.remote = true; clearInterval(tk.timer); }
+        fn();
+      };
+      local();
+      // watchdog: fall back to the page timer if the frame goes quiet
+      tk.watch = setInterval(() => {
+        if (tk.remote && performance.now() - tk.last > 1500) { tk.remote = false; local(); }
+      }, 1000);
+      this.tickers.set(tk.id, tk);
+      if (this.up) this.#remoteTicker(tk, true);
+      return () => {
+        clearInterval(tk.timer);
+        clearInterval(tk.watch);
+        this.tickers.delete(tk.id);
+        this.#remoteTicker(tk, false);
+      };
+    }
+    #remoteTicker(tk, on) {
+      this.frame.contentWindow?.postMessage({ kuji: 'ticker', id: tk.id, fps: on ? tk.fps : 0 }, this.origin);
     }
   }
 
@@ -141,27 +176,6 @@
     return outTrack;
   }
 
-  // ---------- ticker that keeps running in background tabs ----------
-  function makeTicker(fps, fn) {
-    let stop = () => {};
-    try {
-      const src = `let t=setInterval(()=>postMessage(0),${Math.round(1000 / fps)});onmessage=()=>clearInterval(t);`;
-      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-      const w = new Worker(url);
-      URL.revokeObjectURL(url);
-      w.onmessage = fn;
-      w.onerror = () => { w.terminate(); stop = fallback(); };
-      stop = () => w.terminate();
-    } catch {
-      stop = fallback();
-    }
-    function fallback() {
-      const t = setInterval(fn, 1000 / fps);
-      return () => clearInterval(t);
-    }
-    return () => stop();
-  }
-
   // ---------- make our canvas track look like the camera track ----------
   function disguise(outTrack, realTrack, sizeOf) {
     const own = (name, value) => Object.defineProperty(outTrack, name, { value, configurable: true, writable: true });
@@ -224,7 +238,7 @@
         .catch(() => { inflight = false; effectActive = false; });
     };
 
-    const stopTicker = makeTicker(fps, tick);
+    const stopTicker = engine.ticker(fps, tick);
     const pipeline = { stop: () => { running = false; stopTicker(); video.srcObject = null; pipelines.delete(pipeline); } };
     pipelines.add(pipeline);
     outTrack.addEventListener('kuji-stopped', pipeline.stop);
