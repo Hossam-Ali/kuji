@@ -95,6 +95,7 @@ export class Engine {
     if (action === 'vanish' && visible) {
       const id = effectId || this.settings.hotkeyEffect || 'crows';
       this.fx = this.#effect(id);
+      this.vanishSeal = null; // set by #onSeal when a seal did it
       this.#requestFill(now, true);
       this.prevVis.fill(1);
       this.#setPhase('vanishing', now);
@@ -191,16 +192,18 @@ export class Engine {
     const s = this.settings;
     this.#emit('seal', { seal });
     const action = s.sealEffects?.[seal] ?? 'none';
-    if (action === 'none') return;
     const visible = this.phase === 'idle' || this.phase === 'appearing';
-    if (action === 'reappear') {
-      if (!visible) this.trigger('reappear', undefined, now);
-    } else if (visible) {
+    if (visible) {
+      if (action === 'none' || action === 'reappear') return;
       this.trigger('vanish', action, now);
-    } else if (s.anySealReappears) {
-      // while hidden, any effect seal brings you back, using that seal's effect
-      this.trigger('reappear', action, now);
+      this.vanishSeal = seal; // only this seal (or the reappear seal) brings you back
+      return;
     }
+    // Hidden: locked until you come back. Only the seal you vanished with, or the
+    // reappear seal (Open palm), works; every other seal is ignored.
+    const sameSeal = this.vanishSeal ? seal === this.vanishSeal : action === this.fx?.constructor.id;
+    if (action === 'reappear' || sameSeal) this.trigger('reappear', undefined, now);
+    else this.#emit('sealLocked', { seal, unlock: this.vanishSeal });
   }
 
   /**

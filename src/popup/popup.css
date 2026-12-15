@@ -176,3 +176,10 @@ kbd {
 .seal select {
   margin: 0;
 }
+
+.note {
+  margin: 6px 0 10px;
+  color: #a9a3b3;
+  font-size: 12px;
+  line-height: 1.4;
+}

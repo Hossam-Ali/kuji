@@ -13,7 +13,6 @@ export const DEFAULT_SETTINGS = {
   },
   mapVersion: 2, // bump when the default seal -> effect map changes
   hand: 'right', // which hand makes seals: right | left | any
-  anySealReappears: true, // while hidden, any effect seal brings you back with that effect
   hotkeyEffect: 'crows',
   autoReappearSec: 0, // 0 = stay hidden until a seal / hotkey
   holdMs: 450,

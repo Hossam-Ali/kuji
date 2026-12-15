@@ -138,6 +138,10 @@ $('start').onclick = async () => {
   window.__kuji = { engine, audio }; // handy in DevTools
   engine.on((ev) => {
     if (ev.type === 'emptyRoom') onEmptyRoom(ev.requested);
+    if (ev.type === 'sealLocked') {
+      const back = ev.unlock ? `${SEALS[ev.unlock]?.label ?? ev.unlock} or Open palm` : 'Open palm';
+      status(`Hidden: only ${back} brings you back.`);
+    }
     if (ev.type === 'roomMismatch') {
       forgetRoom(camKey);
       roomNote = 'The camera moved, so the saved room no longer fits. Click Set up room again.';
