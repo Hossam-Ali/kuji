@@ -35,8 +35,8 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
 - **Reappear.** Every effect has its own way back: the crows fly in and rebuild you, the code rains you back down, the vortex unwinds, and so on.
 - **Sound.** An original theme (synthesized flute, choir drone and drums), plus its own sound for each effect: crow calls, a wooden clunk, a vortex whoosh, rustling leaves and wind, digital blips, a lightning whoosh, running footsteps, a ticking clock that short-circuits, and a kettle whistle that bursts into flames. Everything is generated in code. You can also play **your own audio file** instead, set the volume, and choose whether only you hear it or the call does too.
 - **Dojo practice page.** See what the tracker sees, watch a hold-progress ring for each seal, try the effect, and **record clips** (WebM with sound) to share.
-- **Shortcut keys.** Each effect has its own key, `Alt+Shift+1` … `Alt+Shift+0` by default (`⌥⇧1` … `⌥⇧0` on a Mac). Press it to vanish with that effect, and press it again to come back. Change or clear any key in the popup. Keys work in the call tab and in the Dojo.
-- **Hotkey.** `Alt+Shift+K` vanishes or reappears at any time, using an effect you choose, even with keys switched off.
+- **Shortcut keys.** Each effect has its own key, `Alt+1` … `Alt+0` by default (`⌥1` … `⌥0` on a Mac). Press it to vanish with that effect, and press it again to come back. Change or clear any key in the popup. Keys work in the call tab and in the Dojo.
+- **Hotkey.** `Alt+K` (`⌥K` on a Mac) vanishes or reappears at any time, using an effect you choose, even with keys switched off. Change it at `chrome://extensions/shortcuts` (if you installed Kuji before version 0.3.0, it's still `Alt+Shift+K` there until you change it).
 - **Update notice.** When a new version is released, a red **NEW** badge appears on the Kuji icon, and the popup and Dojo say how to update.
 - **Private by design.** Everything runs locally: the models and runtime ship inside the extension, and no frames leave your machine except the ones the call already sends. The only other request is the once-a-day update check: it asks GitHub for the latest release's version number and sends nothing about you. Turn it off in the popup under **Updates**.
 
@@ -70,7 +70,7 @@ To also get an email for each new version, click **Watch → Custom → Releases
 ## Use it in a call
 
 1. Join a call on one of the supported sites with your camera on. If you were already in the call, turn the camera off and on again.
-2. With your **right hand**, hold any effect seal for about half a second, for example the *one-hand seal* (index and middle finger raised and pressed together) for crows. Or press an effect's key, for example `Alt+Shift+8` to run away.
+2. With your **right hand**, hold any effect seal for about half a second, for example the *one-hand seal* (index and middle finger raised and pressed together) for crows. Or press an effect's key, for example `Alt+8` to run away.
 3. Make the same seal again or show an **open palm**, or press the same key again, to come back.
 
 Everyone in the call sees exactly what the Dojo shows.
@@ -88,18 +88,18 @@ Everyone in the call sees exactly what the Dojo shows.
 | Point up | Only the index finger raised | Drift Away |
 | Open palm | All five fingers spread, palm to the camera | Reappear |
 
-| Effect | Default key (Windows / Linux) | Mac |
+| Effect | Windows / Linux: Alt + key | Mac: Option + key |
 |---|---|---|
-| Murder of Crows | `Alt+Shift+1` | `⌥⇧1` |
-| Log Swap | `Alt+Shift+2` | `⌥⇧2` |
-| Vortex | `Alt+Shift+3` | `⌥⇧3` |
-| Leaf Whirlwind | `Alt+Shift+4` | `⌥⇧4` |
-| Drift Away | `Alt+Shift+5` | `⌥⇧5` |
-| Code Rain | `Alt+Shift+6` | `⌥⇧6` |
-| Speed Streak | `Alt+Shift+7` | `⌥⇧7` |
-| Run Away | `Alt+Shift+8` | `⌥⇧8` |
-| Overthinking | `Alt+Shift+9` | `⌥⇧9` |
-| Rage Quit | `Alt+Shift+0` | `⌥⇧0` |
+| Murder of Crows | `Alt+1` | `⌥1` |
+| Log Swap | `Alt+2` | `⌥2` |
+| Vortex | `Alt+3` | `⌥3` |
+| Leaf Whirlwind | `Alt+4` | `⌥4` |
+| Drift Away | `Alt+5` | `⌥5` |
+| Code Rain | `Alt+6` | `⌥6` |
+| Speed Streak | `Alt+7` | `⌥7` |
+| Run Away | `Alt+8` | `⌥8` |
+| Overthinking | `Alt+9` | `⌥9` |
+| Rage Quit | `Alt+0` | `⌥0` |
 
 Run Away, Overthinking and Rage Quit have no seal by default: give them one in the popup if you like.
 Under **Triggers** in the popup, choose *Hand seals and keys*, *Hand seals only* or *Keys only*.

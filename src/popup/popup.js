@@ -101,7 +101,7 @@ document.addEventListener(
         note[id] = `Moved from ${keyRows.find(([k]) => k === other)?.[1] ?? other}.`;
       }
     }
-    if (combo === 'Alt+Shift+KeyK') note[id] = 'Alt+Shift+K is also the vanish/reappear hotkey; Chrome uses that first.';
+    if (combo === 'Alt+KeyK') note[id] = 'Alt+K is also the vanish/reappear hotkey; Chrome uses that first.';
     keys[id] = combo;
     saveKeys(keys);
     renderKeys(note);

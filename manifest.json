@@ -26,7 +26,7 @@
   },
   "commands": {
     "toggle-vanish": {
-      "suggested_key": { "default": "Alt+Shift+K" },
+      "suggested_key": { "default": "Alt+K" },
       "description": "Vanish / reappear"
     }
   },

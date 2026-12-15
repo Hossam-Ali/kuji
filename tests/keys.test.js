@@ -37,8 +37,9 @@ test('readable on Mac and elsewhere', () => {
   assert.equal(formatCombo('', false), '');
 });
 
-test('every effect has a distinct default key', () => {
+test('every effect has a distinct two-key default', () => {
   const keys = DEFAULT_SETTINGS.keyBindings;
+  for (const c of Object.values(keys)) if (c) assert.equal(c.split('+').length, 2, c);
   for (const id of Object.keys(EFFECTS)) assert.ok(keys[id], `no default key for ${id}`);
   const used = Object.values(keys).filter(Boolean);
   assert.equal(new Set(used).size, used.length);
@@ -48,5 +49,5 @@ test('saved keys keep your choices and gain new effects', () => {
   const k = keyBindingsOf({ keyBindings: { crows: 'Ctrl+KeyJ', rage: '' } });
   assert.equal(k.crows, 'Ctrl+KeyJ');
   assert.equal(k.rage, ''); // you cleared it: stays cleared
-  assert.equal(k.runAway, 'Alt+Shift+Digit8'); // added since: gets its default
+  assert.equal(k.runAway, 'Alt+Digit8'); // added since: gets its default
 });

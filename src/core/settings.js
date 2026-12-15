@@ -30,16 +30,16 @@ export const DEFAULT_SETTINGS = {
   triggers: 'both', // what starts an effect: both | seals | keys
   // keyboard shortcut per effect (and to reappear); '' = none. See core/keys.js
   keyBindings: {
-    crows: 'Alt+Shift+Digit1',
-    logSwap: 'Alt+Shift+Digit2',
-    vortex: 'Alt+Shift+Digit3',
-    leaves: 'Alt+Shift+Digit4',
-    dust: 'Alt+Shift+Digit5',
-    codeRain: 'Alt+Shift+Digit6',
-    speedStreak: 'Alt+Shift+Digit7',
-    runAway: 'Alt+Shift+Digit8',
-    overthink: 'Alt+Shift+Digit9',
-    rage: 'Alt+Shift+Digit0',
+    crows: 'Alt+Digit1',
+    logSwap: 'Alt+Digit2',
+    vortex: 'Alt+Digit3',
+    leaves: 'Alt+Digit4',
+    dust: 'Alt+Digit5',
+    codeRain: 'Alt+Digit6',
+    speedStreak: 'Alt+Digit7',
+    runAway: 'Alt+Digit8',
+    overthink: 'Alt+Digit9',
+    rage: 'Alt+Digit0',
     reappear: '',
   },
 };

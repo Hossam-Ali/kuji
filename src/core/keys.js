@@ -1,18 +1,9 @@
-// Keyboard shortcuts for effects. A combo is stored as text, e.g. "Alt+Shift+Digit1":
+// Keyboard shortcuts for effects. A combo is stored as text, e.g. "Alt+Digit1":
 // modifiers in a fixed order, then the physical key (KeyboardEvent.code), so it
 // works the same on any keyboard layout and with Option on a Mac.
 
 const MODS = ['Ctrl', 'Alt', 'Shift', 'Meta'];
 const MOD_CODES = /^(Control|Alt|Shift|Meta|OS)(Left|Right)?$/;
-
-/** Default keys: Alt+Shift+1 … 9, 0 for the effects, in the order they're listed. */
-export function defaultKeys(effectIds) {
-  const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
-  const out = {};
-  effectIds.forEach((id, i) => { if (i < digits.length) out[id] = `Alt+Shift+Digit${digits[i]}`; });
-  out.reappear = '';
-  return out;
-}
 
 /** The combo for a key press, or null for a bare modifier. */
 export function comboFromEvent(e) {
@@ -43,7 +34,7 @@ export function matchKey(e, bindings) {
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 
-/** Human-readable combo: "⌥⇧1" on a Mac, "Alt+Shift+1" elsewhere. */
+/** Human-readable combo: "⌥1" on a Mac, "Alt+1" elsewhere. */
 export function formatCombo(combo, mac = IS_MAC) {
   if (!combo) return '';
   const parts = combo.split('+');
