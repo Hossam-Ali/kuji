@@ -414,11 +414,22 @@ export class Engine {
     if (!this.known || !this.plateInit || (this.fillBusy && !force)) return;
     if (this.fillBusy) { this.fillAgain = true; return; }
     const { w, h } = this;
-    this.fillBusy = true;
     this.fillAt = now;
     this.fillVersion = this.knownVersion;
+    // Whole room known (e.g. after Set up room): nothing to fill, no readback needed.
+    if (this.backgroundLearned >= 0.999) {
+      if (this.fillReady) { this.fillCtx.clearRect(0, 0, w, h); this.fillReady = false; }
+      return;
+    }
+    this.fillBusy = true;
     const id = (this.fillId = (this.fillId || 0) + 1);
-    const src = this.plateCtx.getImageData(0, 0, w, h).data;
+    // Read through a CPU-side copy: the plate stays on the GPU for fast per-frame drawing.
+    if (this.fillSrc?.width !== w || this.fillSrc?.height !== h) {
+      [this.fillSrc, this.fillSrcCtx] = canvas(w, h, { read: true });
+    }
+    this.fillSrcCtx.globalCompositeOperation = 'copy';
+    this.fillSrcCtx.drawImage(this.plate, 0, 0);
+    const src = this.fillSrcCtx.getImageData(0, 0, w, h).data;
     const known = this.known.slice();
     const done = (out, ow, oh) => {
       this.fillBusy = false;
