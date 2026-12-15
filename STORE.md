@@ -45,7 +45,7 @@ More
 • Sound effects you can hear, and optionally the call can hear too
 • Practice in the Dojo before your call
 
-Works in Google Meet, Zoom (web), Microsoft Teams, Discord, Slack huddles, Whereby, Jitsi and Webex in Chrome.
+Works in popular video-call websites in Chrome. The full list is on the GitHub page.
 
 Private by design: everything runs on your computer. No video, images or personal data ever leave your browser, and there are no accounts, ads or analytics.
 
@@ -111,7 +111,8 @@ sites and uses the camera, so expect it to be on the longer side.
 
 ## Notes
 
-- **Names and trademarks:** the listing says which sites Kuji *works in*; it doesn't use their
-  logos or suggest it's made by them. Keep it that way, or the review may reject it.
+- **No lists of other products' names** in the description or the manifest's short description:
+  the review rejects them as keyword spam (Kuji 0.3.1 was rejected for listing the call apps).
+  The full list of supported sites lives in the README instead.
 - **Store and GitHub installs are separate:** a store install has its own extension ID and gets
   updates from Chrome. It hides the GitHub update notice and the Updates setting.

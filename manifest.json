@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Kuji: Hand-Seal Camera FX",
   "short_name": "Kuji",
-  "version": "0.3.1",
-  "description": "Make a hand seal on camera and vanish into a flock of crows, live in Google Meet, Zoom, Teams, Discord and more.",
+  "version": "0.3.2",
+  "description": "Make a hand seal or press a key, and vanish from your webcam with an effect, live in your web video calls.",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "unlimitedStorage", "alarms"],
   "background": {

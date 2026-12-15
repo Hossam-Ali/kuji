@@ -1,6 +1,6 @@
 {
   "name": "kuji",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "Browser extension: make a hand seal on camera and vanish into a flock of crows, live in web video calls.",
   "type": "module",
