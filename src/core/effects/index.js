@@ -4,7 +4,6 @@ import { VortexEffect } from './vortex.js';
 import { LeavesEffect } from './leaves.js';
 import { DustEffect } from './dust.js';
 import { CodeRainEffect } from './coderain.js';
-import { PortalEffect } from './portal.js';
 import { SpeedEffect } from './speed.js';
 
 export const EFFECTS = Object.fromEntries(
@@ -15,7 +14,6 @@ export const EFFECTS = Object.fromEntries(
     LeavesEffect,
     DustEffect,
     CodeRainEffect,
-    PortalEffect,
     SpeedEffect,
   ].map((E) => [E.id, E]),
 );

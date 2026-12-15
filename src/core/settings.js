@@ -1,5 +1,5 @@
 /** Effects that were removed, and what saved settings that used them get instead. */
-const REPLACED_EFFECTS = { smoke: 'none', twistPop: 'none', lightning: 'speedStreak' };
+const REPLACED_EFFECTS = { smoke: 'none', twistPop: 'none', portal: 'none', lightning: 'speedStreak' };
 
 export const DEFAULT_SETTINGS = {
   enabled: true, // replace the camera in web video calls

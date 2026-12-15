@@ -480,23 +480,6 @@ const SFX = {
         sweep(c, d, n, 0.05, 1.6, 300, 2600, 0.22, 2);
       }),
   },
-  portal: {
-    vanish: () =>
-      render(3, (c, d, w, n) => {
-        sweep(c, d, n, 0, 0.5, 300, 2200, 0.45, 3); // the ring tears open
-        sizzle(c, d, n, 0.1, 2.0, 0.22);
-        sizzle(c, w, n, 0.2, 1.8, 0.12, 30);
-        noiseHit(c, w, n, 0.2, { from: 500, to: 120, dur: 2.0, vel: 0.25, attack: 0.3 }); // hum
-        sweep(c, d, n, 1.5, 0.6, 2200, 250, 0.4, 3); // and spins shut
-      }),
-    appear: () =>
-      render(2.8, (c, d, w, n) => {
-        sweep(c, d, n, 0, 0.5, 300, 2200, 0.45, 3);
-        sizzle(c, d, n, 0.1, 1.8, 0.22);
-        noiseHit(c, w, n, 0.2, { from: 500, to: 120, dur: 1.8, vel: 0.25, attack: 0.3 });
-        sweep(c, d, n, 1.35, 0.6, 2200, 250, 0.4, 3);
-      }),
-  },
   speedStreak: {
     vanish: () =>
       render(2.2, (c, d, w, n) => {
