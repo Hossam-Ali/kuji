@@ -497,22 +497,6 @@ const SFX = {
         sweep(c, d, n, 1.35, 0.6, 2200, 250, 0.4, 3);
       }),
   },
-  twistPop: {
-    vanish: () =>
-      render(2, (c, d, w, n) => {
-        sweep(c, d, n, 0, 0.5, 250, 3500, 0.5, 5); // squeezing in
-        noiseHit(c, d, n, 0.51, { type: 'highpass', from: 7000, to: 1200, dur: 0.12, vel: 1, attack: 0.001 }); // crack
-        noiseHit(c, w, n, 0.51, { type: 'highpass', from: 5000, to: 900, dur: 0.4, vel: 0.5, attack: 0.001 });
-        drum(c, d, n, 0.51, 0.5, 70);
-      }),
-    appear: () =>
-      render(2, (c, d, w, n) => {
-        noiseHit(c, d, n, 0.03, { type: 'highpass', from: 7000, to: 1200, dur: 0.12, vel: 1, attack: 0.001 });
-        noiseHit(c, w, n, 0.03, { type: 'highpass', from: 5000, to: 900, dur: 0.4, vel: 0.5, attack: 0.001 });
-        drum(c, d, n, 0.03, 0.5, 70);
-        sweep(c, d, n, 0.1, 0.55, 3500, 250, 0.4, 5); // untwisting
-      }),
-  },
   speedStreak: {
     vanish: () =>
       render(2.2, (c, d, w, n) => {

@@ -16,7 +16,7 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
 
 ## Features
 
-- **8 one-hand seals, 10 effects.** MediaPipe hand tracking recognizes 8 seals. Each one can be mapped to any effect, to *reappear* or to nothing.
+- **8 one-hand seals, 9 effects.** MediaPipe hand tracking recognizes 8 seals. Each one can be mapped to any effect, to *reappear* or to nothing.
 - **Mix and match.** While you're hidden, any effect seal brings you back with *its* effect: leave in crows, return in lightning.
 - **Effects** (all drawn procedurally, no image assets):
   - **Murder of Crows:** you darken, then dissolve into crows and feathers that scatter. They fly back in to rebuild you.
@@ -27,13 +27,12 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
   - **Drift Away:** you crumble into specks of your own colours that blow away on the wind.
   - **Code Rain:** you turn to green light and dissolve from the head down into falling columns of glowing glyphs.
   - **Spark Portal:** a ring of spinning orange sparks opens around you; you fade through it and it spins shut.
-  - **Twist & Pop:** you're twisted and squeezed into a point, then gone with a crack, a flash, a shock ring and a puff of smoke.
   - **Speed Streak:** a crackle of lightning, then you blast sideways out of frame in a motion-blur smear with a yellow-red lightning trail.
 - **100% invisible.** Click **Set up room** once in the Dojo: after a 3-2-1 countdown you step out of frame for 2 seconds and Kuji saves the real empty room for that camera. Every vanish after that, in the Dojo or in any call, shows only that room, with nothing of you left. The room refreshes itself whenever you leave the frame, and if the camera moves Kuji notices and asks you to set it up again. Without a saved room, the spot behind you is rebuilt from the curtain, wall or furniture beside you, which is a good guess but only a guess. Rooms stay on your computer.
 - **One hand, your right hand.** Every seal is made with a single hand. By default only your right hand counts; the other hand is ignored, so you can gesture freely. Switch to left or either hand in the popup.
 - **Locked while hidden.** Once you vanish, other seals do nothing: only the seal you vanished with, or Open palm, brings you back.
 - **Reappear.** Crows fly in from the edges of the frame and land on your silhouette, then you fade back in.
-- **Sound.** An original theme (synthesized flute, choir drone and drums), plus its own sound for each effect: crow calls, a wooden clunk, a thunder crack, a vortex whoosh, rustling leaves and wind, digital blips, a sizzling portal, a sharp crack and a lightning whoosh. Everything is generated in code. You can also play **your own audio file** instead, set the volume, and choose whether only you hear it or the call does too.
+- **Sound.** An original theme (synthesized flute, choir drone and drums), plus its own sound for each effect: crow calls, a wooden clunk, a thunder crack, a vortex whoosh, rustling leaves and wind, digital blips, a sizzling portal, and a lightning whoosh. Everything is generated in code. You can also play **your own audio file** instead, set the volume, and choose whether only you hear it or the call does too.
 - **Dojo practice page.** See what the tracker sees, watch a hold-progress ring for each seal, try the effect, and **record clips** (WebM with sound) to share.
 - **Hotkey.** `Alt+Shift+K` vanishes or reappears at any time, using an effect you choose.
 - **Private by design.** Everything runs locally: the models and runtime ship inside the extension, and no frames leave your machine except the ones the call already sends.

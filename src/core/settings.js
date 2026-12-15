@@ -1,3 +1,6 @@
+/** Effects that were removed; saved settings pointing at them are cleared. */
+const REMOVED_EFFECTS = ['smoke', 'twistPop'];
+
 export const DEFAULT_SETTINGS = {
   enabled: true, // replace the camera in web video calls
   // what each seal does: an effect id, 'reappear' or 'none'
@@ -46,6 +49,16 @@ export async function loadSettings() {
       mapVersion: s.mapVersion,
       hotkeyEffect: s.hotkeyEffect,
     });
+  }
+  // effects that no longer exist: seals that used them do nothing, hotkey goes back to crows
+  const sealEffects = { ...s.sealEffects };
+  let cleaned = false;
+  for (const [seal, fx] of Object.entries(sealEffects))
+    if (REMOVED_EFFECTS.includes(fx)) { sealEffects[seal] = 'none'; cleaned = true; }
+  if (REMOVED_EFFECTS.includes(s.hotkeyEffect)) { s.hotkeyEffect = 'crows'; cleaned = true; }
+  if (cleaned) {
+    s.sealEffects = sealEffects;
+    chrome.storage.sync.set({ sealEffects, hotkeyEffect: s.hotkeyEffect });
   }
   return {
     ...DEFAULT_SETTINGS,
