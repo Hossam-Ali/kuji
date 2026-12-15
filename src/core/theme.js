@@ -428,6 +428,29 @@ function rustle(ctx, out, noise, t, dur, vel) {
   }
 }
 
+/** Short synth blip (for the digital effect). */
+function bleep(ctx, out, t, freq, dur, vel, type = 'square') {
+  const o = ctx.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vel, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(out);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+/** Electric sizzle: lots of tiny bright noise ticks. */
+function sizzle(ctx, out, noise, t, dur, vel, rate = 70) {
+  const n = Math.round(dur * rate);
+  for (let i = 0; i < n; i++) {
+    const tt = t + Math.random() * dur;
+    noiseHit(ctx, out, noise, tt, { type: 'highpass', from: 6000 + Math.random() * 3000, to: 4000, q: 0.8, dur: 0.02 + Math.random() * 0.03, vel: vel * (0.3 + Math.random() * 0.7), attack: 0.001 });
+  }
+}
+
 async function render(dur, build) {
   const ctx = new OfflineAudioContext(2, Math.round(SR * dur), SR);
   const { dry, wet } = bus(ctx);
@@ -438,6 +461,74 @@ async function render(dur, build) {
 }
 
 const SFX = {
+  codeRain: {
+    vanish: () =>
+      render(2.6, (c, d, w, n) => {
+        for (let i = 0; i < 26; i++) {
+          const t = 0.05 + i * 0.065 + Math.random() * 0.03;
+          bleep(c, i % 3 ? d : w, t, 300 + Math.random() * 1400 - i * 25, 0.05, 0.08);
+        }
+        sweep(c, d, n, 0.1, 1.8, 2600, 300, 0.22, 2); // data draining away
+        bleep(c, w, 1.9, 110, 0.5, 0.18, 'sawtooth');
+      }),
+    appear: () =>
+      render(2.4, (c, d, w, n) => {
+        for (let i = 0; i < 22; i++) {
+          const t = 0.05 + i * 0.065 + Math.random() * 0.03;
+          bleep(c, i % 3 ? d : w, t, 250 + Math.random() * 900 + i * 40, 0.05, 0.08);
+        }
+        sweep(c, d, n, 0.05, 1.6, 300, 2600, 0.22, 2);
+      }),
+  },
+  portal: {
+    vanish: () =>
+      render(3, (c, d, w, n) => {
+        sweep(c, d, n, 0, 0.5, 300, 2200, 0.45, 3); // the ring tears open
+        sizzle(c, d, n, 0.1, 2.0, 0.22);
+        sizzle(c, w, n, 0.2, 1.8, 0.12, 30);
+        noiseHit(c, w, n, 0.2, { from: 500, to: 120, dur: 2.0, vel: 0.25, attack: 0.3 }); // hum
+        sweep(c, d, n, 1.5, 0.6, 2200, 250, 0.4, 3); // and spins shut
+      }),
+    appear: () =>
+      render(2.8, (c, d, w, n) => {
+        sweep(c, d, n, 0, 0.5, 300, 2200, 0.45, 3);
+        sizzle(c, d, n, 0.1, 1.8, 0.22);
+        noiseHit(c, w, n, 0.2, { from: 500, to: 120, dur: 1.8, vel: 0.25, attack: 0.3 });
+        sweep(c, d, n, 1.35, 0.6, 2200, 250, 0.4, 3);
+      }),
+  },
+  twistPop: {
+    vanish: () =>
+      render(2, (c, d, w, n) => {
+        sweep(c, d, n, 0, 0.5, 250, 3500, 0.5, 5); // squeezing in
+        noiseHit(c, d, n, 0.51, { type: 'highpass', from: 7000, to: 1200, dur: 0.12, vel: 1, attack: 0.001 }); // crack
+        noiseHit(c, w, n, 0.51, { type: 'highpass', from: 5000, to: 900, dur: 0.4, vel: 0.5, attack: 0.001 });
+        drum(c, d, n, 0.51, 0.5, 70);
+      }),
+    appear: () =>
+      render(2, (c, d, w, n) => {
+        noiseHit(c, d, n, 0.03, { type: 'highpass', from: 7000, to: 1200, dur: 0.12, vel: 1, attack: 0.001 });
+        noiseHit(c, w, n, 0.03, { type: 'highpass', from: 5000, to: 900, dur: 0.4, vel: 0.5, attack: 0.001 });
+        drum(c, d, n, 0.03, 0.5, 70);
+        sweep(c, d, n, 0.1, 0.55, 3500, 250, 0.4, 5); // untwisting
+      }),
+  },
+  speedStreak: {
+    vanish: () =>
+      render(2.2, (c, d, w, n) => {
+        sizzle(c, d, n, 0, 0.14, 0.4, 120); // charge
+        sweep(c, d, n, 0.1, 0.45, 600, 5000, 0.7, 2); // whoosh
+        sweep(c, w, n, 0.1, 0.7, 400, 3000, 0.35, 1.5);
+        sizzle(c, d, n, 0.12, 0.45, 0.3, 90); // bolts trailing
+        noiseHit(c, w, n, 0.2, { from: 300, to: 50, dur: 1.2, vel: 0.4, attack: 0.05 }); // rumble
+      }),
+    appear: () =>
+      render(2.2, (c, d, w, n) => {
+        sweep(c, d, n, 0, 0.35, 5000, 700, 0.7, 2);
+        sizzle(c, d, n, 0, 0.4, 0.3, 90);
+        noiseHit(c, d, n, 0.32, { from: 1800, to: 200, dur: 0.35, vel: 0.45, attack: 0.02 }); // skid
+      }),
+  },
   crows: { vanish: renderVanishSfx, appear: renderReappearSfx },
   logSwap: {
     vanish: () =>

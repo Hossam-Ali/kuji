@@ -6,7 +6,7 @@ const VANISH_AT = 0.32; // s
 const APPEAR_AT = 0.2; // s
 
 /** Jagged bolt between two points (midpoint displacement) with optional branches. */
-function bolt(x1, y1, x2, y2, rough, depth = 5, branches = true, out = []) {
+export function bolt(x1, y1, x2, y2, rough, depth = 5, branches = true, out = []) {
   let pts = [
     [x1, y1],
     [x2, y2],

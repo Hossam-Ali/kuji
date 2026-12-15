@@ -4,14 +4,14 @@ export const DEFAULT_SETTINGS = {
   sealEffects: {
     twoFinger: 'crows',
     thumbsUp: 'logSwap',
-    threeFingers: 'none',
+    threeFingers: 'codeRain',
     vSign: 'lightning',
     fist: 'vortex',
     horns: 'leaves',
     point: 'dust',
     openPalm: 'reappear',
   },
-  mapVersion: 2, // bump when the default seal -> effect map changes
+  mapVersion: 3, // bump when the default seal -> effect map changes
   hand: 'right', // which hand makes seals: right | left | any
   hotkeyEffect: 'crows',
   autoReappearSec: 0, // 0 = stay hidden until a seal / hotkey
@@ -29,7 +29,14 @@ export async function loadSettings() {
   if (typeof chrome === 'undefined' || !chrome.storage)
     return { ...DEFAULT_SETTINGS };
   const s = await chrome.storage.sync.get(DEFAULT_SETTINGS);
-  if (s.mapVersion !== DEFAULT_SETTINGS.mapVersion) {
+  if (s.mapVersion === 2) {
+    // v3 only gave the free seal an effect: keep everything else you chose
+    s.sealEffects = { ...s.sealEffects };
+    if (!s.sealEffects.threeFingers || s.sealEffects.threeFingers === 'none')
+      s.sealEffects.threeFingers = DEFAULT_SETTINGS.sealEffects.threeFingers;
+    s.mapVersion = DEFAULT_SETTINGS.mapVersion;
+    chrome.storage.sync.set({ sealEffects: s.sealEffects, mapVersion: s.mapVersion });
+  } else if (s.mapVersion !== DEFAULT_SETTINGS.mapVersion) {
     // the default map changed (e.g. Smoke Puff removed): start from the new one
     s.sealEffects = { ...DEFAULT_SETTINGS.sealEffects };
     s.mapVersion = DEFAULT_SETTINGS.mapVersion;
