@@ -18,31 +18,18 @@
     <div id="update" class="update" hidden></div>
 
     <section>
-      <h2>Seals → effects</h2>
+      <h2>Triggers</h2>
       <label
-        >Seal hand
-        <select data-key="hand">
-          <option value="right">Right hand only</option>
-          <option value="left">Left hand only</option>
-          <option value="any">Either hand</option>
+        >Start effects with
+        <select data-key="triggers">
+          <option value="both">Hand seals and keys</option>
+          <option value="seals">Hand seals only</option>
+          <option value="keys">Keys only</option>
         </select>
       </label>
-      <div id="sealMap"></div>
-      <p class="note">While you're hidden, only the seal you vanished with (or Open palm) brings you back.</p>
       <label
-        >Hotkey effect
+        >Hotkey effect <em>(Alt+Shift+K toggles any time)</em>
         <select data-key="hotkeyEffect"></select>
-      </label>
-      <label
-        >Hold time <output data-for="holdMs"></output>
-        <input
-          type="range"
-          min="200"
-          max="1200"
-          step="50"
-          data-key="holdMs"
-          data-num
-        />
       </label>
       <label
         >Auto-reappear <output data-for="autoReappearSec"></output>
@@ -55,6 +42,42 @@
           data-num
         />
       </label>
+    </section>
+
+    <section id="sealSection">
+      <h2>Seals → effects</h2>
+      <label
+        >Seal hand
+        <select data-key="hand">
+          <option value="right">Right hand only</option>
+          <option value="left">Left hand only</option>
+          <option value="any">Either hand</option>
+        </select>
+      </label>
+      <div id="sealMap"></div>
+      <p class="note">While you're hidden, only the seal you vanished with (or Open palm) brings you back.</p>
+
+      <label
+        >Hold time <output data-for="holdMs"></output>
+        <input
+          type="range"
+          min="200"
+          max="1200"
+          step="50"
+          data-key="holdMs"
+          data-num
+        />
+      </label>
+    </section>
+
+    <section id="keySection">
+      <h2>Keys → effects</h2>
+      <div id="keyMap"></div>
+      <p class="note">
+        Click a key, then press the combo you want. It needs Ctrl, Alt or ⌘ (or
+        F1–F12) so it never fires while you type. Press the same key again to
+        come back.
+      </p>
     </section>
 
     <section>

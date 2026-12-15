@@ -5,6 +5,9 @@ import { LeavesEffect } from './leaves.js';
 import { DustEffect } from './dust.js';
 import { CodeRainEffect } from './coderain.js';
 import { SpeedEffect } from './speed.js';
+import { RunAwayEffect } from './runaway.js';
+import { OverthinkEffect } from './overthink.js';
+import { RageEffect } from './rage.js';
 
 export const EFFECTS = Object.fromEntries(
   [
@@ -15,6 +18,9 @@ export const EFFECTS = Object.fromEntries(
     DustEffect,
     CodeRainEffect,
     SpeedEffect,
+    RunAwayEffect,
+    OverthinkEffect,
+    RageEffect,
   ].map((E) => [E.id, E]),
 );
 

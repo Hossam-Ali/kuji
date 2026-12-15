@@ -210,3 +210,47 @@ kbd {
 .update a {
   color: #ff8a8f;
 }
+
+section.off {
+  opacity: 0.4;
+}
+.keyrow {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr auto;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0;
+}
+.keyrow span {
+  color: #ddd;
+}
+.keyrow button {
+  flex: none;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  text-align: left;
+}
+.keyrow button.rec {
+  border-color: var(--red);
+  color: #ff8a8f;
+}
+.keyrow button.unset {
+  color: var(--muted);
+}
+.keyrow .clear {
+  width: 24px;
+  padding: 4px 0;
+  text-align: center;
+  color: var(--muted);
+}
+.keyrow small {
+  grid-column: 1 / -1;
+  color: #ff8a8f;
+  font-size: 11px;
+}
+
+.keyrow .clear:disabled {
+  opacity: 0.3;
+  cursor: default;
+}

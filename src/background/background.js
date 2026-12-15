@@ -50,6 +50,11 @@ chrome.commands.onCommand.addListener((command) => {
   if (command === 'toggle-vanish') sendCommand('toggle');
 });
 
-chrome.runtime.onMessage.addListener((msg) => {
+chrome.runtime.onMessage.addListener((msg, sender) => {
   if (msg?.type === 'kuji-popup-command') sendCommand(msg.action);
+  // an effect's shortcut key, pressed in a call tab: only that tab reacts
+  if (msg?.type === 'kuji-key' && sender.tab?.id != null)
+    chrome.tabs
+      .sendMessage(sender.tab.id, { type: 'kuji-command', action: `key:${msg.id}` })
+      .catch(() => {});
 });

@@ -3,7 +3,8 @@ import { Vision } from '../core/vision.js';
 import { Engine } from '../core/engine.js';
 import { SEALS } from '../core/seals.js';
 import { EFFECTS, SEAL_ACTIONS } from '../core/effects/index.js';
-import { loadSettings, onSettingsChanged } from '../core/settings.js';
+import { loadSettings, onSettingsChanged, keyBindingsOf } from '../core/settings.js';
+import { matchKey, formatCombo } from '../core/keys.js';
 import { checkForUpdate, renderUpdateBanner } from '../core/updates.js';
 import { AudioDirector } from '../core/audio.js';
 
@@ -49,6 +50,7 @@ onSettingsChanged(async (patch) => {
   settings = { ...settings, ...patch };
   engine?.setSettings(settings);
   renderSealList();
+  renderKeyLabels();
   if (audio && ('music' in patch || 'volume' in patch || 'sfx' in patch)) await audio.load(settings);
 });
 
@@ -59,6 +61,18 @@ chrome.commands?.getAll?.((cmds) => {
 chrome.runtime?.onMessage?.addListener((m) => {
   if (m?.type === 'kuji-command' && engine) engine.trigger(m.action);
 });
+
+// Effect shortcut keys work here too (unless only hand seals are switched on)
+window.addEventListener('keydown', (e) => {
+  if (!engine || settings.triggers === 'seals') return;
+  const id = matchKey(e, keyBindingsOf(settings));
+  if (!id) return;
+  e.preventDefault();
+  if (!e.repeat) engine.trigger(`key:${id}`);
+});
+
+const readyText = () =>
+  settings.triggers === 'keys' ? 'Ready. Press an effect key.' : settings.triggers === 'seals' ? 'Ready. Make a seal.' : 'Ready. Make a seal or press an effect key.';
 
 $('mirror').onchange = (e) => stage.classList.toggle('mirror', e.target.checked);
 stage.classList.toggle('mirror', $('mirror').checked);
@@ -150,12 +164,16 @@ $('start').onclick = async () => {
       const back = ev.unlock ? `${SEALS[ev.unlock]?.label ?? ev.unlock} or Open palm` : 'Open palm';
       status(`Hidden: only ${back} brings you back.`);
     }
+    if (ev.type === 'keyLocked') {
+      const k = formatCombo(keyBindingsOf(settings)[ev.unlock]);
+      status(`Hidden: press ${k || 'the same key'} again (or make Open palm) to come back.`);
+    }
     if (ev.type === 'roomMismatch') {
       forgetRoom(camKey);
       roomNote = 'The camera moved, so the saved room no longer fits. Click Set up room again.';
     }
     audio.handle(ev);
-    if (ev.type === 'phase') status(ev.phase === 'idle' ? 'Ready. Make a seal.' : `Effect: ${ev.phase}`);
+    if (ev.type === 'phase') status(ev.phase === 'idle' ? readyText() : `Effect: ${ev.phase}`);
   });
 
   // the room saved for this camera, if any
@@ -168,14 +186,15 @@ $('start').onclick = async () => {
 
   for (const id of ['vanish', 'reappear', 'setupRoom', 'record']) $(id).disabled = false;
   document.querySelectorAll('#effectButtons button').forEach((b) => (b.disabled = false));
-  status('Ready. Make a seal.');
+  status(readyText());
   requestAnimationFrame(loop);
 };
 
 // one demo button per effect: vanish, wait, come back
 for (const E of Object.values(EFFECTS)) {
   const b = document.createElement('button');
-  b.textContent = E.label;
+  b.dataset.effect = E.id;
+  b.append(E.label, Object.assign(document.createElement('kbd'), { className: 'key' }));
   b.disabled = true;
   b.onclick = () => {
     if (engine.phase !== 'idle') return;
@@ -184,6 +203,17 @@ for (const E of Object.values(EFFECTS)) {
   };
   $('effectButtons').appendChild(b);
 }
+
+function renderKeyLabels() {
+  const keys = keyBindingsOf(settings);
+  for (const b of document.querySelectorAll('#effectButtons button')) {
+    const k = settings.triggers === 'seals' ? '' : formatCombo(keys[b.dataset.effect]);
+    const kbd = b.querySelector('kbd');
+    kbd.textContent = k;
+    kbd.hidden = !k;
+  }
+}
+renderKeyLabels();
 
 $('vanish').onclick = () => engine.trigger('vanish', settings.hotkeyEffect);
 $('reappear').onclick = () => engine.trigger('reappear');

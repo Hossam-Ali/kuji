@@ -94,3 +94,32 @@ export function tint(L, w, h, color, alpha, op = 'source-atop') {
   L.globalAlpha = 1;
   L.globalCompositeOperation = 'source-over';
 }
+
+/**
+ * Where the head is, in output pixels: the top band of the person mask.
+ * @returns {{x:number, y:number, r:number}} centre and radius
+ */
+export function headOf(E) {
+  const m = E.mask, W = E.MASK_W, H = E.MASK_H;
+  const kx = E.w / W, ky = E.h / H;
+  let top = -1;
+  if (m) {
+    for (let y = 0; y < H && top < 0; y++) {
+      let n = 0;
+      for (let x = 0; x < W; x++) if (m[y * W + x] > 0.5) n++;
+      if (n >= 3) top = y;
+    }
+  }
+  if (top < 0) return { x: E.w / 2, y: E.h * 0.3, r: E.h * 0.12 };
+  // the head is the top ~20% of the frame below the top of the person
+  const band = Math.round(H * 0.2);
+  let sx = 0, n = 0, x0 = W, x1 = -1;
+  for (let y = top; y < Math.min(H, top + band); y++) {
+    for (let x = 0; x < W; x++) {
+      if (m[y * W + x] > 0.5) { sx += x; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; }
+    }
+  }
+  const cx = n ? (sx / n) * kx : E.w / 2;
+  const r = Math.max(E.h * 0.07, Math.min(E.h * 0.2, ((x1 - x0) / 2) * kx * 0.85));
+  return { x: cx, y: top * ky + r, r };
+}

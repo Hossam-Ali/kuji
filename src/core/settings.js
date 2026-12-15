@@ -27,6 +27,21 @@ export const DEFAULT_SETTINGS = {
   playLocal: true, // you hear it
   shareAudio: false, // the call hears it (mixed into your mic)
   checkUpdates: true, // once a day, ask GitHub if a newer release is out
+  triggers: 'both', // what starts an effect: both | seals | keys
+  // keyboard shortcut per effect (and to reappear); '' = none. See core/keys.js
+  keyBindings: {
+    crows: 'Alt+Shift+Digit1',
+    logSwap: 'Alt+Shift+Digit2',
+    vortex: 'Alt+Shift+Digit3',
+    leaves: 'Alt+Shift+Digit4',
+    dust: 'Alt+Shift+Digit5',
+    codeRain: 'Alt+Shift+Digit6',
+    speedStreak: 'Alt+Shift+Digit7',
+    runAway: 'Alt+Shift+Digit8',
+    overthink: 'Alt+Shift+Digit9',
+    rage: 'Alt+Shift+Digit0',
+    reappear: '',
+  },
 };
 
 export async function loadSettings() {
@@ -69,7 +84,13 @@ export async function loadSettings() {
     ...DEFAULT_SETTINGS,
     ...s,
     sealEffects: { ...DEFAULT_SETTINGS.sealEffects, ...s.sealEffects },
+    keyBindings: keyBindingsOf(s),
   };
+}
+
+/** Key bindings with defaults filled in for effects added since they were saved. */
+export function keyBindingsOf(s) {
+  return { ...DEFAULT_SETTINGS.keyBindings, ...(s?.keyBindings || {}) };
 }
 
 export function onSettingsChanged(fn) {

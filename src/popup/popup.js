@@ -1,4 +1,5 @@
-import { loadSettings } from '../core/settings.js';
+import { loadSettings, keyBindingsOf } from '../core/settings.js';
+import { comboFromEvent, isAllowedCombo, formatCombo } from '../core/keys.js';
 import { SEALS } from '../core/seals.js';
 import { EFFECTS, SEAL_ACTIONS } from '../core/effects/index.js';
 import { checkForUpdate, renderUpdateBanner } from '../core/updates.js';
@@ -33,6 +34,82 @@ for (const [seal, { label, hint }] of Object.entries(SEALS)) {
   row.append(name, sel);
   map.appendChild(row);
 }
+// one row per effect (and Reappear): "<effect>  [key]  ×"
+const keyMap = document.getElementById('keyMap');
+let recording = null; // { id, btn, row }
+const keyRows = [...Object.values(EFFECTS).map((E) => [E.id, E.label]), ['reappear', 'Reappear']];
+
+function saveKeys(bindings) {
+  settings.keyBindings = bindings;
+  chrome.storage.sync.set({ keyBindings: bindings });
+}
+
+function renderKeys(note = {}) {
+  const keys = keyBindingsOf(settings);
+  keyMap.replaceChildren();
+  for (const [id, label] of keyRows) {
+    const row = document.createElement('div');
+    row.className = 'keyrow';
+    const name = document.createElement('span');
+    name.textContent = label;
+    const btn = document.createElement('button');
+    btn.textContent = formatCombo(keys[id]) || 'Set key';
+    btn.classList.toggle('unset', !keys[id]);
+    btn.title = 'Click, then press the keys you want';
+    btn.onclick = () => startRecording(id, btn, row);
+    const clear = document.createElement('button');
+    clear.className = 'clear';
+    clear.textContent = '×';
+    clear.title = 'No key';
+    clear.disabled = !keys[id];
+    clear.onclick = () => saveKeys({ ...keys, [id]: '' }) || renderKeys();
+    row.append(name, btn, clear);
+    if (note[id]) row.append(Object.assign(document.createElement('small'), { textContent: note[id] }));
+    keyMap.appendChild(row);
+  }
+}
+
+function startRecording(id, btn, row) {
+  renderKeys();
+  const fresh = keyMap.children[keyRows.findIndex(([k]) => k === id)];
+  recording = { id, btn: fresh.querySelector('button'), row: fresh };
+  recording.btn.textContent = 'Press keys… (Esc cancels)';
+  recording.btn.classList.add('rec');
+}
+
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (!recording) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const { id } = recording;
+    if (e.code === 'Escape') { recording = null; return renderKeys(); }
+    const combo = comboFromEvent(e);
+    if (!combo) return; // just a modifier so far
+    if (!isAllowedCombo(combo)) {
+      recording.btn.textContent = `${formatCombo(combo)}: add Ctrl, Alt or ⌘`;
+      return;
+    }
+    recording = null;
+    const keys = keyBindingsOf(settings);
+    const note = {};
+    // a key can only do one thing: take it away from whatever had it
+    for (const [other, c] of Object.entries(keys)) {
+      if (other !== id && c === combo) {
+        keys[other] = '';
+        note[id] = `Moved from ${keyRows.find(([k]) => k === other)?.[1] ?? other}.`;
+      }
+    }
+    if (combo === 'Alt+Shift+KeyK') note[id] = 'Alt+Shift+K is also the vanish/reappear hotkey; Chrome uses that first.';
+    keys[id] = combo;
+    saveKeys(keys);
+    renderKeys(note);
+  },
+  true,
+);
+renderKeys();
+
 const hk = document.querySelector('[data-key="hotkeyEffect"]');
 for (const E of Object.values(EFFECTS)) hk.add(new Option(E.label, E.id));
 const inputs = document.querySelectorAll('[data-key]');
@@ -46,6 +123,8 @@ function render() {
     if (out) out.textContent = fmt[k] ? fmt[k](settings[k]) : settings[k];
   }
   document.getElementById('custom').hidden = settings.music !== 'custom';
+  document.getElementById('sealSection').classList.toggle('off', settings.triggers === 'keys');
+  document.getElementById('keySection').classList.toggle('off', settings.triggers === 'seals');
 }
 
 for (const el of inputs) {

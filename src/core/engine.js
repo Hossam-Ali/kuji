@@ -88,6 +88,7 @@ export class Engine {
    */
   trigger(action, effectId, now = performance.now()) {
     if (typeof effectId === 'number') [now, effectId] = [effectId, undefined];
+    if (typeof action === 'string' && action.startsWith('key:')) return this.#onKey(action.slice(4), now);
     const visible = this.phase === 'idle' || this.phase === 'appearing';
     if (action === 'toggle') action = visible ? 'vanish' : 'reappear';
     if (!this.w || !this.mask) return;
@@ -191,6 +192,7 @@ export class Engine {
   #onSeal(seal, now) {
     const s = this.settings;
     this.#emit('seal', { seal });
+    if (s.triggers === 'keys') return; // hand seals are switched off
     const action = s.sealEffects?.[seal] ?? 'none';
     const visible = this.phase === 'idle' || this.phase === 'appearing';
     if (visible) {
@@ -204,6 +206,23 @@ export class Engine {
     const sameSeal = this.vanishSeal ? seal === this.vanishSeal : action === this.fx?.constructor.id;
     if (action === 'reappear' || sameSeal) this.trigger('reappear', undefined, now);
     else this.#emit('sealLocked', { seal, unlock: this.vanishSeal });
+  }
+
+  /**
+   * A shortcut key for an effect (or 'reappear') was pressed. Same rules as seals:
+   * press it to vanish; while hidden, only the same key, the reappear key (or the
+   * seal for that effect / Open palm) brings you back.
+   */
+  #onKey(id, now) {
+    if (this.settings.triggers === 'seals') return; // keys are switched off
+    this.#emit('key', { effect: id });
+    const visible = this.phase === 'idle' || this.phase === 'appearing';
+    if (visible) {
+      if (id !== 'reappear' && EFFECTS[id]) this.trigger('vanish', id, now);
+      return;
+    }
+    if (id === 'reappear' || id === this.fx?.constructor.id) this.trigger('reappear', undefined, now);
+    else this.#emit('keyLocked', { effect: id, unlock: this.fx?.constructor.id });
   }
 
   /**
@@ -507,6 +526,9 @@ export class Engine {
       if (st.phase !== 'idle' && fx?.drawPerson) fx.drawPerson(O, this.layer, st, this);
       else O.drawImage(this.layer, 0, 0);
     } else if (fx?.drawPerson && st.phase !== 'idle') {
+      // nothing of you is visible: hand over an empty layer, not the scratch
+      // copy the background learning left in it (that drew a ghost outline)
+      this.layerCtx.clearRect(0, 0, w, h);
       fx.drawPerson(O, this.layer, st, this);
     }
 

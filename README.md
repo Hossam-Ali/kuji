@@ -3,10 +3,11 @@
 <h1 align="center">Kuji</h1>
 <p align="center"><b>Make a hand seal on camera and vanish into a flock of crows, live in your video calls.</b></p>
 
-Kuji is a Chrome extension (Manifest V3) that watches your webcam for ninja-style hand seals. Each seal
-triggers its own vanishing technique: you can burst into crows, leave a log behind,
+Kuji is a Chrome extension (Manifest V3) that watches your webcam for ninja-style hand seals, or listens for
+a shortcut key. Each one triggers its own vanishing technique: you can burst into crows, leave a log behind,
 streak out of frame in a blaze of lightning, rain away as glowing code, get pulled into a vortex, scatter into a leaf whirlwind or drift away as dust.
-The room behind you stays, and an open palm brings you back.
+For when the meeting gets too much, you can also run away into the distance, short-circuit from overthinking, or rage quit in a burst of flames.
+The room behind you stays, and an open palm (or the same key again) brings you back.
 
 It runs inside the browser, so it works in **Google Meet, Zoom (web), Microsoft Teams (web), Discord,
 Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't need a virtual-camera driver. It works on Windows, macOS, Linux and ChromeOS.
@@ -16,7 +17,7 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
 
 ## Features
 
-- **8 one-hand seals, 7 effects.** MediaPipe hand tracking recognizes 8 seals. Each one can be mapped to any effect, to *reappear* or to nothing.
+- **8 one-hand seals, 10 effects, a key for each.** MediaPipe hand tracking recognizes 8 seals. Each one can be mapped to any effect, to *reappear* or to nothing. Every effect also has a shortcut key, and you choose whether effects start from seals, keys or both.
 - **Effects** (all drawn procedurally, no image assets):
   - **Murder of Crows:** you darken, then dissolve into crows and feathers that scatter. They fly back in to rebuild you.
   - **Log Swap:** the same cloud, but a wooden log is left standing where you were, and it topples over.
@@ -25,13 +26,17 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
   - **Drift Away:** you crumble into specks of your own colours that blow away on the wind.
   - **Code Rain:** you turn to green light and dissolve from the head down into falling columns of glowing glyphs.
   - **Speed Streak:** a crackle of lightning, then you blast sideways out of frame in a motion-blur smear with a yellow-red lightning trail.
+  - **Run Away:** a quick crouch, then you sprint off into the distance, bobbing with each stride and kicking up dust, smaller and smaller until you're gone. You run back in to return.
+  - **Overthinking:** question marks, spirals and gears circle your head faster and faster, your head throbs, the thoughts tangle into a scribble cloud that swallows you, and it short-circuits with a pop. A light bulb switches on when you come back.
+  - **Rage Quit:** you turn red and shake, an anger mark throbs on your forehead, steam blasts out of your ears, and you go up in flames from the feet up. You come back still red-hot and cool down with a hiss of steam.
 - **100% invisible.** Click **Set up room** once in the Dojo: after a 3-2-1 countdown you step out of frame for 2 seconds and Kuji saves the real empty room for that camera. Every vanish after that, in the Dojo or in any call, shows only that room, with nothing of you left. The room refreshes itself whenever you leave the frame, and if the camera moves Kuji notices and asks you to set it up again. Without a saved room, the spot behind you is rebuilt from the curtain, wall or furniture beside you, which is a good guess but only a guess. Rooms stay on your computer.
 - **One hand, your right hand.** Every seal is made with a single hand. By default only your right hand counts; the other hand is ignored, so you can gesture freely. Switch to left or either hand in the popup.
-- **Locked while hidden.** Once you vanish, other seals do nothing: only the seal you vanished with, or Open palm, brings you back.
+- **Locked while hidden.** Once you vanish, other seals and keys do nothing: only the seal or key you vanished with, or Open palm, brings you back.
 - **Reappear.** Every effect has its own way back: the crows fly in and rebuild you, the code rains you back down, the vortex unwinds, and so on.
-- **Sound.** An original theme (synthesized flute, choir drone and drums), plus its own sound for each effect: crow calls, a wooden clunk, a vortex whoosh, rustling leaves and wind, digital blips and a lightning whoosh. Everything is generated in code. You can also play **your own audio file** instead, set the volume, and choose whether only you hear it or the call does too.
+- **Sound.** An original theme (synthesized flute, choir drone and drums), plus its own sound for each effect: crow calls, a wooden clunk, a vortex whoosh, rustling leaves and wind, digital blips, a lightning whoosh, running footsteps, a ticking clock that short-circuits, and a kettle whistle that bursts into flames. Everything is generated in code. You can also play **your own audio file** instead, set the volume, and choose whether only you hear it or the call does too.
 - **Dojo practice page.** See what the tracker sees, watch a hold-progress ring for each seal, try the effect, and **record clips** (WebM with sound) to share.
-- **Hotkey.** `Alt+Shift+K` vanishes or reappears at any time, using an effect you choose.
+- **Shortcut keys.** Each effect has its own key, `Alt+Shift+1` … `Alt+Shift+0` by default (`⌥⇧1` … `⌥⇧0` on a Mac). Press it to vanish with that effect, and press it again to come back. Change or clear any key in the popup. Keys work in the call tab and in the Dojo.
+- **Hotkey.** `Alt+Shift+K` vanishes or reappears at any time, using an effect you choose, even with keys switched off.
 - **Update notice.** When a new version is released, a red **NEW** badge appears on the Kuji icon, and the popup and Dojo say how to update.
 - **Private by design.** Everything runs locally: the models and runtime ship inside the extension, and no frames leave your machine except the ones the call already sends. The only other request is the once-a-day update check: it asks GitHub for the latest release's version number and sends nothing about you. Turn it off in the popup under **Updates**.
 
@@ -65,12 +70,12 @@ To also get an email for each new version, click **Watch → Custom → Releases
 ## Use it in a call
 
 1. Join a call on one of the supported sites with your camera on. If you were already in the call, turn the camera off and on again.
-2. With your **right hand**, hold any effect seal for about half a second, for example the *one-hand seal* (index and middle finger raised and pressed together) for crows.
-3. Show an **open palm**, or any other effect seal, to come back.
+2. With your **right hand**, hold any effect seal for about half a second, for example the *one-hand seal* (index and middle finger raised and pressed together) for crows. Or press an effect's key, for example `Alt+Shift+8` to run away.
+3. Make the same seal again or show an **open palm**, or press the same key again, to come back.
 
 Everyone in the call sees exactly what the Dojo shows.
 
-### Seals and default effects
+### Seals, keys and default effects
 
 | Seal | How to make it | Default effect |
 |---|---|---|
@@ -83,6 +88,22 @@ Everyone in the call sees exactly what the Dojo shows.
 | Point up | Only the index finger raised | Drift Away |
 | Open palm | All five fingers spread, palm to the camera | Reappear |
 
+| Effect | Default key (Windows / Linux) | Mac |
+|---|---|---|
+| Murder of Crows | `Alt+Shift+1` | `⌥⇧1` |
+| Log Swap | `Alt+Shift+2` | `⌥⇧2` |
+| Vortex | `Alt+Shift+3` | `⌥⇧3` |
+| Leaf Whirlwind | `Alt+Shift+4` | `⌥⇧4` |
+| Drift Away | `Alt+Shift+5` | `⌥⇧5` |
+| Code Rain | `Alt+Shift+6` | `⌥⇧6` |
+| Speed Streak | `Alt+Shift+7` | `⌥⇧7` |
+| Run Away | `Alt+Shift+8` | `⌥⇧8` |
+| Overthinking | `Alt+Shift+9` | `⌥⇧9` |
+| Rage Quit | `Alt+Shift+0` | `⌥⇧0` |
+
+Run Away, Overthinking and Rage Quit have no seal by default: give them one in the popup if you like.
+Under **Triggers** in the popup, choose *Hand seals and keys*, *Hand seals only* or *Keys only*.
+
 Change any of these in the popup. The Dojo has a button for each effect, so you can preview it without making the seal. It also labels each tracked hand: the hand that makes seals is red, the ignored one grey.
 
 **Tips:** light from the front and hold the seal at chest height with fingers up. Set up the room once per
@@ -90,7 +111,7 @@ camera position (Dojo → **Set up room**) for a perfect vanish; redo it if you 
 
 ## Settings (toolbar popup)
 
-Turn effects in calls on or off · seal hand (right, left or either) · what each seal does · hotkey effect · hold time · auto-reappear timer · crow count ·
+Turn effects in calls on or off · triggers (seals, keys or both) · seal hand (right, left or either) · what each seal does · a key for each effect · hotkey effect · hold time · auto-reappear timer · crow count ·
 red eyes · music (built-in, your own file, or none) · crow sounds · volume · *I hear it* · *the call hears it*
 (mixes the sound into your mic; rejoin the call after changing it).
 

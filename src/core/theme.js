@@ -451,6 +451,33 @@ function sizzle(ctx, out, noise, t, dur, vel, rate = 70) {
   }
 }
 
+/** A pitched tone that glides (kettle whistle, light-bulb ding). */
+function whistle(ctx, out, t, dur, from, to, vel, type = 'sine') {
+  const o = ctx.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  const vib = ctx.createOscillator();
+  vib.frequency.value = 7;
+  const vg = ctx.createGain();
+  vg.gain.value = from * 0.012;
+  vib.connect(vg).connect(o.frequency);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vel, t + dur * 0.2);
+  g.gain.setValueAtTime(vel, t + dur * 0.85);
+  g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(g).connect(out);
+  o.start(t); vib.start(t);
+  o.stop(t + dur + 0.02); vib.stop(t + dur + 0.02);
+}
+
+/** One running footstep: a soft thud with a scuff on top. */
+function step(ctx, out, noise, t, vel) {
+  knock(ctx, out, t, 95 + Math.random() * 20, vel);
+  noiseHit(ctx, out, noise, t, { from: 1600, to: 400, dur: 0.07, vel: vel * 0.6, attack: 0.002 });
+}
+
 async function render(dur, build) {
   const ctx = new OfflineAudioContext(2, Math.round(SR * dur), SR);
   const { dry, wet } = bus(ctx);
@@ -494,6 +521,68 @@ const SFX = {
         sweep(c, d, n, 0, 0.35, 5000, 700, 0.7, 2);
         sizzle(c, d, n, 0, 0.4, 0.3, 90);
         noiseHit(c, d, n, 0.32, { from: 1800, to: 200, dur: 0.35, vel: 0.45, attack: 0.02 }); // skid
+      }),
+  },
+  runAway: {
+    vanish: () =>
+      render(2.8, (c, d, w, n) => {
+        sweep(c, d, n, 0.15, 0.3, 500, 3500, 0.45, 3); // zip!
+        for (let i = 0; i < 14; i++) {
+          const t = 0.25 + i / 7;
+          step(c, i % 2 ? d : w, n, t, 0.55 * Math.pow(0.82, i)); // footsteps fading into the distance
+        }
+      }),
+    appear: () =>
+      render(2.2, (c, d, w, n) => {
+        for (let i = 0; i < 11; i++) {
+          const t = 0.05 + i / 7;
+          step(c, i % 2 ? d : w, n, t, 0.06 + 0.5 * Math.pow(i / 10, 2)); // getting closer
+        }
+        noiseHit(c, d, n, 1.6, { from: 2200, to: 300, dur: 0.3, vel: 0.35, attack: 0.01 }); // skid to a stop
+      }),
+  },
+  overthink: {
+    vanish: () =>
+      render(3, (c, d, w, n) => {
+        // a clock ticking faster and faster
+        let t = 0.05, gap = 0.22;
+        for (let i = 0; t < 1.85; i++) {
+          bleep(c, d, t, i % 2 ? 2400 : 1800, 0.025, 0.12, 'square');
+          t += gap;
+          gap = Math.max(0.045, gap * 0.86);
+        }
+        // a wobbling, rising hum of thoughts
+        whistle(c, w, 0.1, 1.8, 140, 420, 0.07, 'sawtooth');
+        whistle(c, w, 0.1, 1.8, 147, 445, 0.05, 'sawtooth');
+        // short circuit: pop, fizz, puff
+        noiseHit(c, d, n, 1.88, { from: 5000, to: 200, dur: 0.35, vel: 0.7, attack: 0.003 });
+        sizzle(c, d, n, 1.9, 0.35, 0.35, 120);
+        drum(c, w, n, 1.9, 0.4, 50);
+      }),
+    appear: () =>
+      render(2.2, (c, d, w, n) => {
+        // the light bulb: click, then ding
+        noiseHit(c, d, n, 0.15, { type: 'highpass', from: 3000, to: 2000, dur: 0.03, vel: 0.4, attack: 0.001 });
+        bleep(c, d, 0.32, 1568, 0.9, 0.18, 'sine');
+        bleep(c, w, 0.32, 2093, 1.1, 0.12, 'sine');
+        bleep(c, w, 0.32, 3136, 0.6, 0.05, 'sine');
+      }),
+  },
+  rage: {
+    vanish: () =>
+      render(3.2, (c, d, w, n) => {
+        noiseHit(c, w, n, 0, { from: 220, to: 60, dur: 1.4, vel: 0.35, attack: 0.6 }); // growl / rumble
+        whistle(c, d, 0.35, 0.95, 900, 2300, 0.09); // kettle whistle rising
+        for (let t = 0.35; t < 1.25; t += 0.22) noiseHit(c, d, n, t, { type: 'highpass', from: 5000, to: 3000, dur: 0.18, vel: 0.3, attack: 0.01 }); // steam
+        sweep(c, d, n, 1.2, 0.8, 200, 1400, 0.8, 0.8); // whoomph: up in flames
+        noiseHit(c, w, n, 1.25, { from: 900, to: 80, dur: 1.4, vel: 0.5, attack: 0.05 });
+        for (let i = 0; i < 40; i++) noiseHit(c, d, n, 1.3 + Math.random() * 1.2, { type: 'bandpass', from: 2500 + Math.random() * 2000, to: 1500, q: 2, dur: 0.02, vel: 0.25 * Math.random(), attack: 0.001 }); // crackle
+      }),
+    appear: () =>
+      render(2.4, (c, d, w, n) => {
+        sweep(c, d, n, 0, 0.6, 1400, 200, 0.6, 0.8); // flames
+        for (let i = 0; i < 18; i++) noiseHit(c, d, n, Math.random() * 0.8, { type: 'bandpass', from: 3000, to: 1500, q: 2, dur: 0.02, vel: 0.2 * Math.random(), attack: 0.001 });
+        noiseHit(c, d, n, 0.8, { type: 'highpass', from: 6000, to: 2500, dur: 0.8, vel: 0.3, attack: 0.08 }); // ...phew, cooling down
       }),
   },
   crows: { vanish: renderVanishSfx, appear: renderReappearSfx },
