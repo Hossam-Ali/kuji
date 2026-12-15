@@ -59,8 +59,10 @@ Open source: https://github.com/Hossam-Ali/kuji
   (crows, flames, the overthinking tangle), the popup, and a call with you vanishing. Take them
   in the Dojo with your real camera.
 - **Small promo tile** (optional): 440×280.
-- **Official URL / Homepage:** `https://github.com/Hossam-Ali/kuji`
+- **Official URL:** leave empty (it only takes a site verified in Google Search Console).
+- **Homepage URL:** `https://github.com/Hossam-Ali/kuji`
 - **Support URL:** `https://github.com/Hossam-Ali/kuji/issues`
+- **Mature content:** off.
 
 ## 3. Privacy practices
 
@@ -86,6 +88,12 @@ runtime are bundled in the package.)
 - I do not sell or transfer user data to third parties, outside of the approved use cases
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose
 - I do not use or transfer user data to determine creditworthiness or for lending purposes
+
+**Host permission justification** (the field is read on its own, so name the sites):
+
+```
+Kuji runs only on video-call sites (Google Meet, Zoom, Microsoft Teams, Discord, Slack, Whereby, Jitsi Meet and Webex) so it can replace the user's own camera picture with the one with effects when the call site asks for the camera. Everything is processed locally. It does not read, change or send page content, and it does not run on any other site.
+```
 
 **Privacy policy URL:**
 
