@@ -32,7 +32,8 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
 - **Sound.** An original theme (synthesized flute, choir drone and drums), plus its own sound for each effect: crow calls, a wooden clunk, a vortex whoosh, rustling leaves and wind, digital blips and a lightning whoosh. Everything is generated in code. You can also play **your own audio file** instead, set the volume, and choose whether only you hear it or the call does too.
 - **Dojo practice page.** See what the tracker sees, watch a hold-progress ring for each seal, try the effect, and **record clips** (WebM with sound) to share.
 - **Hotkey.** `Alt+Shift+K` vanishes or reappears at any time, using an effect you choose.
-- **Private by design.** Everything runs locally: the models and runtime ship inside the extension, and no frames leave your machine except the ones the call already sends.
+- **Update notice.** When a new version is released, a red **NEW** badge appears on the Kuji icon, and the popup and Dojo say how to update.
+- **Private by design.** Everything runs locally: the models and runtime ship inside the extension, and no frames leave your machine except the ones the call already sends. The only other request is the once-a-day update check: it asks GitHub for the latest release's version number and sends nothing about you. Turn it off in the popup under **Updates**.
 
 ## Install (developer mode)
 
@@ -46,6 +47,20 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
 5. The **Dojo** opens. Allow camera access and practise your seals.
 
 No build step is needed: the MediaPipe runtime and models are already in `vendor/` and `models/`.
+
+### Updating
+
+Chrome doesn't update unpacked extensions by itself. When a new version is out, Kuji shows a red **NEW**
+badge and tells you how to update. To get it:
+
+```bash
+cd kuji
+git pull
+```
+
+Then click the reload ↻ icon on Kuji in `chrome://extensions`.
+
+To also get an email for each new version, click **Watch → Custom → Releases** at the top of this repo.
 
 ## Use it in a call
 
@@ -109,7 +124,12 @@ canvas.captureStream() ◄── composited ──   seal classifier → effect 
 npm install      # only needed to run tests or refresh the vendored MediaPipe
 npm test         # seal classifier + tracker unit tests
 npm run vendor   # re-copy MediaPipe runtime and re-download models
+npm run release -- 0.3.0   # publish a version: bump, tag, push, GitHub release
 ```
+
+Only a **release** makes installed copies show the update notice; ordinary pushes to `main` don't.
+`npm run release` needs the GitHub CLI (`gh`, signed in) and a clean `main`. Add
+`--notes "what changed"` to write the notes yourself; otherwise GitHub lists the commits.
 
 To test the call hook without a real meeting, serve the repo (`python3 -m http.server 8765`) and open
 `http://localhost:8765/test-page/` with the extension loaded.

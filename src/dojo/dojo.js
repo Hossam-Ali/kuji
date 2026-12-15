@@ -4,6 +4,7 @@ import { Engine } from '../core/engine.js';
 import { SEALS } from '../core/seals.js';
 import { EFFECTS, SEAL_ACTIONS } from '../core/effects/index.js';
 import { loadSettings, onSettingsChanged } from '../core/settings.js';
+import { checkForUpdate, renderUpdateBanner } from '../core/updates.js';
 import { AudioDirector } from '../core/audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -15,6 +16,11 @@ const stage = document.querySelector('.stage');
 if (new URLSearchParams(location.search).has('welcome')) $('welcome').hidden = false;
 
 let settings = await loadSettings();
+
+// "Kuji X is out" banner (only inside the extension; checks GitHub at most once a day)
+const updateBanner = document.getElementById('update');
+renderUpdateBanner(updateBanner);
+checkForUpdate().then(() => renderUpdateBanner(updateBanner));
 let engine = null;
 let audio = null;
 let video = null;

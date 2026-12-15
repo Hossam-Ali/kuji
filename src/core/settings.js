@@ -26,6 +26,7 @@ export const DEFAULT_SETTINGS = {
   volume: 0.7,
   playLocal: true, // you hear it
   shareAudio: false, // the call hears it (mixed into your mic)
+  checkUpdates: true, // once a day, ask GitHub if a newer release is out
 };
 
 export async function loadSettings() {

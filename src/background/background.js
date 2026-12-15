@@ -1,10 +1,35 @@
-// Opens the Dojo on install (to grant camera access + practice) and relays the hotkey.
+// Opens the Dojo on install (to grant camera access + practice), relays the hotkey
+// and checks GitHub once a day for a newer release (see core/updates.js).
+
+import { checkForUpdate, refreshBadge } from '../core/updates.js';
+
+const UPDATE_ALARM = 'kuji-update-check';
+
+async function updateCheck(force = false) {
+  await checkForUpdate({ force });
+  await refreshBadge();
+}
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install')
     chrome.tabs.create({
       url: chrome.runtime.getURL('src/dojo/dojo.html?welcome=1'),
     });
+  chrome.alarms.create(UPDATE_ALARM, { periodInMinutes: 6 * 60 });
+  // after an update (or reload) the badge must go away at once
+  updateCheck(reason === 'update');
+});
+
+chrome.runtime.onStartup.addListener(() => updateCheck());
+
+chrome.alarms.onAlarm.addListener((a) => {
+  if (a.name === UPDATE_ALARM) updateCheck();
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.update) refreshBadge();
+  if (area === 'sync' && changes.checkUpdates)
+    changes.checkUpdates.newValue === false ? refreshBadge() : updateCheck(true);
 });
 
 async function sendCommand(action) {

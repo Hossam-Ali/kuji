@@ -183,3 +183,23 @@ kbd {
   font-size: 12px;
   line-height: 1.4;
 }
+
+.update {
+  margin: 10px 14px 0;
+  padding: 9px 11px;
+  border: 1px solid #6b1a22;
+  background: #2a0d13;
+  border-radius: 9px;
+  font-size: 12px;
+}
+.update strong {
+  color: #fff;
+}
+.update code {
+  background: #000;
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.update a {
+  color: #ff8a8f;
+}
