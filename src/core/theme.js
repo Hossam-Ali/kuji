@@ -528,55 +528,6 @@ const SFX = {
         noiseHit(c, d, n, 0.08, { from: 2800, to: 250, dur: 0.6, vel: 0.65 });
       }),
   },
-  lightning: {
-    vanish: () =>
-      render(3, (c, d, w, n) => {
-        for (let i = 0; i < 10; i++)
-          noiseHit(c, d, n, i * 0.03, {
-            type: 'highpass',
-            from: 5000,
-            to: 3000,
-            dur: 0.04,
-            vel: 0.25,
-            attack: 0.002,
-          });
-        noiseHit(c, d, n, 0.32, {
-          type: 'highpass',
-          from: 6000,
-          to: 800,
-          dur: 0.35,
-          vel: 0.8,
-          attack: 0.002,
-        }); // crack
-        noiseHit(c, w, n, 0.36, {
-          from: 400,
-          to: 60,
-          dur: 2.2,
-          vel: 0.6,
-          attack: 0.08,
-        }); // rumble
-        sweep(c, d, n, 0.32, 0.4, 3000, 500, 0.4, 3); // zip away
-      }),
-    appear: () =>
-      render(3, (c, d, w, n) => {
-        noiseHit(c, d, n, 0.16, {
-          type: 'highpass',
-          from: 7000,
-          to: 900,
-          dur: 0.4,
-          vel: 0.85,
-          attack: 0.002,
-        });
-        noiseHit(c, w, n, 0.2, {
-          from: 350,
-          to: 50,
-          dur: 2.4,
-          vel: 0.65,
-          attack: 0.1,
-        });
-        drum(c, d, n, 0.18, 0.6, 50);
-      }),
-  },
   vortex: {
     vanish: () =>
       render(2.5, (c, d, w, n) => {

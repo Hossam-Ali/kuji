@@ -2,7 +2,55 @@
 // motion-blur smear and a trail of bolts behind you. Coming back, you streak in
 // from the side and skid to a stop.
 import { rand, smooth, uniform, TAU } from './base.js';
-import { bolt } from './lightning.js';
+
+/** Jagged bolt between two points (midpoint displacement) with optional branches. */
+export function bolt(x1, y1, x2, y2, rough, depth = 5, branches = true, out = []) {
+  let pts = [
+    [x1, y1],
+    [x2, y2],
+  ];
+  let off = rough;
+  for (let d = 0; d < depth; d++) {
+    const next = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1],
+        [bx, by] = pts[i];
+      const len = Math.hypot(bx - ax, by - ay) || 1;
+      const nx = -(by - ay) / len,
+        ny = (bx - ax) / len;
+      const k = (Math.random() * 2 - 1) * off;
+      next.push([(ax + bx) / 2 + nx * k, (ay + by) / 2 + ny * k], pts[i]);
+    }
+    pts = next;
+    off /= 2;
+  }
+  out.push({ pts, w: 1 });
+  if (branches) {
+    for (let i = 2; i < pts.length - 2; i += 3) {
+      if (Math.random() < 0.25) {
+        const [px, py] = pts[i];
+        const a = Math.atan2(y2 - y1, x2 - x1) + rand(-1, 1);
+        const l = Math.hypot(x2 - x1, y2 - y1) * rand(0.12, 0.3);
+        const sub = [];
+        bolt(
+          px,
+          py,
+          px + Math.cos(a) * l,
+          py + Math.sin(a) * l,
+          rough * 0.35,
+          3,
+          false,
+          sub,
+        );
+        sub.forEach((b) => {
+          b.w = 0.5;
+          out.push(b);
+        });
+      }
+    }
+  }
+  return out;
+}
 
 const CHARGE = 0.12; // s of crackle before you go
 

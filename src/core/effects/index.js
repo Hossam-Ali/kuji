@@ -1,6 +1,5 @@
 import { CrowsEffect } from './crows.js';
 import { LogSwapEffect } from './smoke.js';
-import { LightningEffect } from './lightning.js';
 import { VortexEffect } from './vortex.js';
 import { LeavesEffect } from './leaves.js';
 import { DustEffect } from './dust.js';
@@ -12,7 +11,6 @@ export const EFFECTS = Object.fromEntries(
   [
     CrowsEffect,
     LogSwapEffect,
-    LightningEffect,
     VortexEffect,
     LeavesEffect,
     DustEffect,

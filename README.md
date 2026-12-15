@@ -5,7 +5,7 @@
 
 Kuji is a Chrome extension (Manifest V3) that watches your webcam for ninja-style hand seals. Each seal
 triggers its own vanishing technique: you can burst into crows, leave a log behind,
-streak away in a lightning flash, get pulled into a vortex, scatter into a leaf whirlwind or drift away as dust.
+streak out of frame in a blaze of lightning, step through a spark portal, rain away as glowing code, get pulled into a vortex, scatter into a leaf whirlwind or drift away as dust.
 The room behind you stays, and an open palm brings you back.
 
 It runs inside the browser, so it works in **Google Meet, Zoom (web), Microsoft Teams (web), Discord,
@@ -16,12 +16,10 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
 
 ## Features
 
-- **8 one-hand seals, 9 effects.** MediaPipe hand tracking recognizes 8 seals. Each one can be mapped to any effect, to *reappear* or to nothing.
-- **Mix and match.** While you're hidden, any effect seal brings you back with *its* effect: leave in crows, return in lightning.
+- **8 one-hand seals, 8 effects.** MediaPipe hand tracking recognizes 8 seals. Each one can be mapped to any effect, to *reappear* or to nothing.
 - **Effects** (all drawn procedurally, no image assets):
   - **Murder of Crows:** you darken, then dissolve into crows and feathers that scatter. They fly back in to rebuild you.
   - **Log Swap:** the same cloud, but a wooden log is left standing where you were, and it topples over.
-  - **Flash Step:** you crackle with electricity, there's a white flash, and you streak away leaving afterimages. On return, a bolt strikes where you stand.
   - **Vortex:** space twists around your face and you're sucked into a point. It unwinds to bring you back.
   - **Leaf Whirlwind:** a whirlwind of leaves wraps around you and carries you off.
   - **Drift Away:** you crumble into specks of your own colours that blow away on the wind.
@@ -32,7 +30,7 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
 - **One hand, your right hand.** Every seal is made with a single hand. By default only your right hand counts; the other hand is ignored, so you can gesture freely. Switch to left or either hand in the popup.
 - **Locked while hidden.** Once you vanish, other seals do nothing: only the seal you vanished with, or Open palm, brings you back.
 - **Reappear.** Crows fly in from the edges of the frame and land on your silhouette, then you fade back in.
-- **Sound.** An original theme (synthesized flute, choir drone and drums), plus its own sound for each effect: crow calls, a wooden clunk, a thunder crack, a vortex whoosh, rustling leaves and wind, digital blips, a sizzling portal, and a lightning whoosh. Everything is generated in code. You can also play **your own audio file** instead, set the volume, and choose whether only you hear it or the call does too.
+- **Sound.** An original theme (synthesized flute, choir drone and drums), plus its own sound for each effect: crow calls, a wooden clunk, a vortex whoosh, rustling leaves and wind, digital blips, a sizzling portal, and a lightning whoosh. Everything is generated in code. You can also play **your own audio file** instead, set the volume, and choose whether only you hear it or the call does too.
 - **Dojo practice page.** See what the tracker sees, watch a hold-progress ring for each seal, try the effect, and **record clips** (WebM with sound) to share.
 - **Hotkey.** `Alt+Shift+K` vanishes or reappears at any time, using an effect you choose.
 - **Private by design.** Everything runs locally: the models and runtime ship inside the extension, and no frames leave your machine except the ones the call already sends.
@@ -65,7 +63,7 @@ Everyone in the call sees exactly what the Dojo shows.
 | One-hand seal | Index and middle finger raised and pressed together; ring and pinky curled; thumb tucked | Murder of Crows |
 | Thumbs up | Thumb raised, other four fingers curled | Log Swap |
 | Three fingers | Index, middle and ring finger raised, pinky curled | Code Rain |
-| V sign | Index and middle finger raised and spread apart | Flash Step |
+| V sign | Index and middle finger raised and spread apart | Speed Streak |
 | Fist | All fingers curled, knuckles to the camera | Vortex |
 | Horns | Index and pinky raised, middle and ring curled | Leaf Whirlwind |
 | Point up | Only the index finger raised | Drift Away |

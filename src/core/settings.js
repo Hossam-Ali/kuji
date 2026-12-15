@@ -1,5 +1,5 @@
-/** Effects that were removed; saved settings pointing at them are cleared. */
-const REMOVED_EFFECTS = ['smoke', 'twistPop'];
+/** Effects that were removed, and what saved settings that used them get instead. */
+const REPLACED_EFFECTS = { smoke: 'none', twistPop: 'none', lightning: 'speedStreak' };
 
 export const DEFAULT_SETTINGS = {
   enabled: true, // replace the camera in web video calls
@@ -8,7 +8,7 @@ export const DEFAULT_SETTINGS = {
     twoFinger: 'crows',
     thumbsUp: 'logSwap',
     threeFingers: 'codeRain',
-    vSign: 'lightning',
+    vSign: 'speedStreak',
     fist: 'vortex',
     horns: 'leaves',
     point: 'dust',
@@ -50,12 +50,16 @@ export async function loadSettings() {
       hotkeyEffect: s.hotkeyEffect,
     });
   }
-  // effects that no longer exist: seals that used them do nothing, hotkey goes back to crows
+  // effects that no longer exist: move saved choices to their replacement
   const sealEffects = { ...s.sealEffects };
   let cleaned = false;
   for (const [seal, fx] of Object.entries(sealEffects))
-    if (REMOVED_EFFECTS.includes(fx)) { sealEffects[seal] = 'none'; cleaned = true; }
-  if (REMOVED_EFFECTS.includes(s.hotkeyEffect)) { s.hotkeyEffect = 'crows'; cleaned = true; }
+    if (fx in REPLACED_EFFECTS) { sealEffects[seal] = REPLACED_EFFECTS[fx]; cleaned = true; }
+  if (s.hotkeyEffect in REPLACED_EFFECTS) {
+    const r = REPLACED_EFFECTS[s.hotkeyEffect];
+    s.hotkeyEffect = r === 'none' ? 'crows' : r;
+    cleaned = true;
+  }
   if (cleaned) {
     s.sealEffects = sealEffects;
     chrome.storage.sync.set({ sealEffects, hotkeyEffect: s.hotkeyEffect });
