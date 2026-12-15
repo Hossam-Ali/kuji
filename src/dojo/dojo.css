@@ -5,6 +5,7 @@ header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; }
 header img { width: 36px; }
 h1 { margin: 0; font-size: 22px; letter-spacing: 1px; }
 h1 span { color: var(--red); }
+.version { margin-left: 4px; color: var(--muted); font-size: 12px; font-weight: 400; letter-spacing: 0; }
 #status { margin: 0 0 0 auto; color: var(--muted); }
 #welcome { margin: 0 24px 12px; padding: 10px 14px; border: 1px solid #4a1c24; background: #1c0d12; border-radius: 10px; }
 main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; padding: 0 24px 24px; }

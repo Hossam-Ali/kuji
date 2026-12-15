@@ -16,6 +16,8 @@ const stage = document.querySelector('.stage');
 if (new URLSearchParams(location.search).has('welcome')) $('welcome').hidden = false;
 
 let settings = await loadSettings();
+const ver = globalThis.chrome?.runtime?.getManifest?.().version;
+if (ver) document.getElementById('version').textContent = `v${ver}`;
 
 // "Kuji X is out" banner (only inside the extension; checks GitHub at most once a day)
 const updateBanner = document.getElementById('update');

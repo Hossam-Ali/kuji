@@ -12,6 +12,7 @@ const fmt = {
 };
 
 const settings = await loadSettings();
+document.getElementById('version').textContent = `v${chrome.runtime.getManifest().version}`;
 
 // one row per seal: "<seal>  [effect ▾]"
 const map = document.getElementById('sealMap');
