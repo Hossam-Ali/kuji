@@ -1,7 +1,7 @@
 <p align="center"><img src="icons/icon128.png" width="96" alt="Kuji icon"></p>
 
 <h1 align="center">Kuji</h1>
-<p align="center"><b>Make a hand seal on camera and vanish into a flock of crows, live in your video calls.</b></p>
+<p align="center"><b>Webcam vanish effects for video calls. Make a hand seal or press a key, and disappear live on camera.</b></p>
 
 Kuji is a Chrome extension (Manifest V3) that watches your webcam for ninja-style hand seals, or listens for
 a shortcut key. Each one triggers its own vanishing technique: you can burst into crows, leave a log behind,

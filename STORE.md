@@ -19,7 +19,7 @@ For a later version: run `npm run release -- X.Y.Z` first (it bumps the version)
 **Description** (the short description comes from the manifest):
 
 ```
-Make a hand seal on camera and vanish, live in your video calls.
+Webcam vanish effects for your video calls. Make a hand seal or press a key, and disappear live on camera.
 
 Kuji watches your hands through your webcam. Hold a seal for half a second, or press a shortcut key, and you disappear from the call with an effect. Make the "come back" seal or press the key again to reappear.
 

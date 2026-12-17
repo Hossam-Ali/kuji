@@ -1,8 +1,8 @@
 {
   "name": "kuji",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
-  "description": "Browser extension: make a hand seal on camera and vanish into a flock of crows, live in web video calls.",
+  "description": "Chrome extension: webcam vanish effects for video calls, triggered by a hand seal or a shortcut key.",
   "type": "module",
   "scripts": {
     "test": "node --test tests/",

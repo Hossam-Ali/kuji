@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Kuji: Hand-Seal Camera FX",
+  "name": "Kuji: Webcam Vanish Effects for Video Calls",
   "short_name": "Kuji",
-  "version": "0.3.2",
-  "description": "Make a hand seal or press a key, and vanish from your webcam with an effect, live in your web video calls.",
+  "version": "0.3.3",
+  "description": "Vanish from your webcam with 10 effects, live in your web video calls. Trigger them with a hand seal or a shortcut key.",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "unlimitedStorage", "alarms"],
   "background": {
