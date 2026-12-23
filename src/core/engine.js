@@ -42,6 +42,7 @@ export class Engine {
     this.phaseStart = 0;
     this.frame = 0;
     this.lastNow = 0;
+    this.exposure = 1; // brightness of the live camera relative to the frozen room
     this.state = { seal: null, progress: 0, hands: [], phase: 'idle', effect: null };
   }
 
@@ -322,6 +323,7 @@ export class Engine {
       this.roomRef = cols.slice();
       this.roomSource = 'captured';
       this.mismatchRun = 0;
+      this.exposure = 1;
       // requested (Set up room) fires at once; otherwise only once the room has stayed empty a while
       if (this.wantEmptyRoom || this.emptyFrames === 12) {
         this.#emit('emptyRoom', { requested: !!this.wantEmptyRoom });
@@ -339,6 +341,14 @@ export class Engine {
       stable.fill(0);
       this.knownVersion++;
       this.#emit('roomMismatch');
+    }
+    // A real empty room (captured or saved) is final, like a clean plate: it is
+    // never blended with live frames again, so no part of you that the segmenter
+    // misses (hair, a sleeve, a mug) can end up in it and show after you vanish.
+    // Only the camera's exposure is followed, so the room doesn't change brightness.
+    if (this.roomSource) {
+      this.#trackExposure(cols, d);
+      return;
     }
     let gained = 0;
     for (let i = 0; i < n; i++) {
@@ -365,6 +375,25 @@ export class Engine {
     P.globalAlpha = 0.5;
     P.drawImage(this.layer, 0, 0);
     P.globalAlpha = 1;
+  }
+
+  /**
+   * Follow the camera's auto-exposure on a frozen room: compare the brightness of
+   * the room you are not covering with the same cells of the room picture.
+   */
+  #trackExposure(cols, d) {
+    const ref = this.roomRef, n = d.length;
+    let cnt = 0, live = 0, room = 0;
+    for (let i = 0; i < n; i += 2) {
+      if (d[i] >= 0.04) continue;
+      const I = i * 4;
+      live += cols[I] * 0.3 + cols[I + 1] * 0.59 + cols[I + 2] * 0.11;
+      room += ref[I] * 0.3 + ref[I + 1] * 0.59 + ref[I + 2] * 0.11;
+      cnt++;
+    }
+    if (cnt < n * 0.05 || room < cnt * 4) return; // too little room visible (or pitch dark)
+    const target = Math.min(1.8, Math.max(0.55, live / room));
+    this.exposure += (target - this.exposure) * 0.2;
   }
 
   /**
@@ -420,6 +449,7 @@ export class Engine {
     this.plateReady = true;
     this.roomSource = 'saved';
     this.mismatchRun = 0;
+    this.exposure = 1;
     this.knownVersion++;
   }
 
@@ -487,7 +517,10 @@ export class Engine {
     const O = this.outCtx;
     const fx = this.fx;
     O.globalCompositeOperation = 'copy'; // never let a previous frame bleed through
+    const ex = this.roomSource ? this.exposure : 1;
+    if (Math.abs(ex - 1) > 0.01) O.filter = `brightness(${ex.toFixed(3)})`;
     O.drawImage(this.plate, 0, 0);
+    O.filter = 'none';
     O.globalCompositeOperation = 'source-over';
     if (this.fillReady) O.drawImage(this.fillCanvas, 0, 0); // never-seen parts of the room
 

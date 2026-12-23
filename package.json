@@ -1,6 +1,6 @@
 {
   "name": "kuji",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "description": "Chrome extension: webcam vanish effects for video calls, triggered by a hand seal or a shortcut key.",
   "type": "module",

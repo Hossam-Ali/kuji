@@ -16,23 +16,53 @@ const tickers = new Map(); // id -> Worker
 let engine = null;
 let settings = await loadSettings();
 
-// The empty room saved for this camera (set up once in the Dojo, refreshed when you leave the frame).
+// The empty room saved for this camera (set up in the Dojo or from the popup,
+// refreshed when you leave the frame).
 let camKey = null;
 let lastSave = 0;
+let setupTimer = 0;
+
+// What the popup shows about the room: none | ready | moved | waiting | saved | failed
+function roomStatus(state) {
+  globalThis.chrome?.storage?.local.set({ kujiRoomStatus: { state, at: Date.now() } }).catch?.(() => {});
+}
+
 function useCamera(cam, w, h) {
   const key = roomKey(cam, w, h);
   if (key === camKey) return;
   camKey = key;
-  loadRoom(key).then((r) => { if (r && camKey === key) engine.importRoom(r.bitmap); });
+  loadRoom(key).then((r) => {
+    if (camKey !== key) return;
+    if (r) engine.importRoom(r.bitmap);
+    roomStatus(r ? 'ready' : 'none');
+  });
 }
+
+/** "Set up room" from the popup: the next frames with nobody in them become the room. */
+function setupRoom() {
+  if (!camKey) return;
+  clearTimeout(setupTimer);
+  engine.captureEmptyRoom();
+  roomStatus('waiting');
+  setupTimer = setTimeout(() => {
+    engine.wantEmptyRoom = false;
+    roomStatus('failed');
+  }, 15000);
+}
+
 async function onRoomEvent(ev) {
   if (!camKey) return;
-  if (ev.type === 'roomMismatch') return forgetRoom(camKey);
+  if (ev.type === 'roomMismatch') {
+    roomStatus('moved');
+    return forgetRoom(camKey);
+  }
   if (!ev.requested && Date.now() - lastSave < 60000) return;
   const room = engine.exportRoom();
   if (!room) return;
   lastSave = Date.now();
   await saveRoom(camKey, room);
+  if (ev.requested) clearTimeout(setupTimer);
+  roomStatus(ev.requested ? 'saved' : 'ready');
 }
 
 // Sounds are rendered here (extension origin) and handed to the page as PCM,
@@ -75,7 +105,8 @@ window.addEventListener('message', (e) => {
       post({ kuji: 'result', id: m.id, passthrough: false, bitmap, state }, [bitmap]);
     }
   } else if (m.kuji === 'command' && engine) {
-    engine.trigger(m.action, m.effect);
+    if (m.action === 'room:setup') setupRoom();
+    else engine.trigger(m.action, m.effect);
   } else if (m.kuji === 'ticker') {
     // the page's frame clock (see EngineClient.ticker in inject.js)
     let w = tickers.get(m.id);

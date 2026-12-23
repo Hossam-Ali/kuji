@@ -168,6 +168,42 @@ document.getElementById('dojo').onclick = () =>
 document.getElementById('toggle').onclick = () =>
   chrome.runtime.sendMessage({ type: 'kuji-popup-command', action: 'toggle' });
 
+// Room set-up for the call in this tab (the engine there reports back in storage)
+const ROOM_TEXT = {
+  none: "Room not set up for this camera, so Kuji guesses what's behind you and can leave a blur. Click Set up room for a 100% vanish.",
+  ready: 'Room set up for this camera ✓ You vanish 100%. Set it up again if you move the camera.',
+  moved: 'The camera moved, so the saved room no longer fits. Click Set up room again.',
+  waiting: 'Step out of the camera now, fully out of view. Stay out until it says saved.',
+  saved: 'Room saved ✓ Come back in. You vanish 100% from now on.',
+  failed: 'Still saw someone in view. Move fully out of the camera, then try again.',
+};
+const roomEl = document.getElementById('roomStatus');
+const setupBtn = document.getElementById('setupRoom');
+let setupAt = 0;
+function renderRoom(st) {
+  if (st && ROOM_TEXT[st.state] && st.at >= setupAt - 1000) roomEl.textContent = ROOM_TEXT[st.state];
+  setupBtn.disabled = st?.state === 'waiting' && Date.now() - st.at < 16000;
+}
+renderRoom((await chrome.storage.local.get('kujiRoomStatus')).kujiRoomStatus);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.kujiRoomStatus) renderRoom(changes.kujiRoomStatus.newValue);
+});
+setupBtn.onclick = async () => {
+  setupBtn.disabled = true;
+  for (const n of [3, 2, 1]) {
+    roomEl.textContent = `Get ready to step out of the camera… ${n}`;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  setupAt = Date.now();
+  chrome.runtime.sendMessage({ type: 'kuji-popup-command', action: 'room:setup' });
+  setTimeout(async () => {
+    const st = (await chrome.storage.local.get('kujiRoomStatus')).kujiRoomStatus;
+    if (st && st.at >= setupAt) return;
+    roomEl.textContent = 'No call camera found in this tab. Open your call with the camera on and try again, or use the Dojo.';
+    setupBtn.disabled = false;
+  }, 2500);
+};
+
 chrome.commands.getAll((cmds) => {
   const c = cmds.find((x) => x.name === 'toggle-vanish');
   if (c?.shortcut) document.getElementById('hotkey').textContent = c.shortcut;

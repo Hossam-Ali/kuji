@@ -254,3 +254,12 @@ section.off {
   opacity: 0.3;
   cursor: default;
 }
+
+#setupRoom {
+  width: 100%;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+  filter: none;
+}

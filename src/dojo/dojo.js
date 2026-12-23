@@ -59,7 +59,9 @@ chrome.commands?.getAll?.((cmds) => {
   if (c?.shortcut) $('hotkey').textContent = c.shortcut;
 });
 chrome.runtime?.onMessage?.addListener((m) => {
-  if (m?.type === 'kuji-command' && engine) engine.trigger(m.action);
+  if (m?.type !== 'kuji-command' || !engine) return;
+  if (m.action === 'room:setup') captureRoom(); // "Set up room" in the popup
+  else engine.trigger(m.action);
 });
 
 // Effect shortcut keys work here too (unless only hand seals are switched on)
@@ -105,6 +107,12 @@ async function onEmptyRoom(requested) {
   await saveRoom(camKey, room);
   roomNote = `Room saved ${ago(Date.now())}: you'll vanish 100%.`;
   if (requested) finishSetup('Room saved ✓ Come back in.');
+  roomStatus(requested ? 'saved' : 'ready');
+}
+
+// the popup shows how the room set-up went (same as in a call)
+function roomStatus(state) {
+  globalThis.chrome?.storage?.local.set({ kujiRoomStatus: { state, at: Date.now() } }).catch?.(() => {});
 }
 
 let setupTimer = null;
@@ -124,13 +132,23 @@ $('setupRoom').onclick = async () => {
     cd.innerHTML = `Get ready to step out of frame<b>${n}</b>`;
     await new Promise((r) => setTimeout(r, 1000));
   }
+  captureRoom();
+};
+
+function captureRoom() {
+  const cd = $('countdown');
+  $('setupRoom').disabled = true;
+  cd.hidden = false;
   cd.innerHTML = 'Step out of frame now<br><small>stay out until it says saved</small>';
+  clearTimeout(setupTimer);
   engine.captureEmptyRoom();
+  roomStatus('waiting');
   setupTimer = setTimeout(() => {
     engine.wantEmptyRoom = false;
+    roomStatus('failed');
     finishSetup('Still saw someone in frame.<br><small>Move fully out of view, then try again.</small>');
   }, 15000);
-};
+}
 
 $('start').onclick = async () => {
   $('start').disabled = true;

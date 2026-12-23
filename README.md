@@ -29,7 +29,7 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
   - **Run Away:** a quick crouch, then you sprint off into the distance, bobbing with each stride and kicking up dust, smaller and smaller until you're gone. You run back in to return.
   - **Overthinking:** question marks, spirals and gears circle your head faster and faster, your head throbs, the thoughts tangle into a scribble cloud that swallows you, and it short-circuits with a pop. A light bulb switches on when you come back.
   - **Rage Quit:** you turn red and shake, an anger mark throbs on your forehead, steam blasts out of your ears, and you go up in flames from the feet up. You come back still red-hot and cool down with a hiss of steam.
-- **100% invisible.** Click **Set up room** once in the Dojo: after a 3-2-1 countdown you step out of frame for 2 seconds and Kuji saves the real empty room for that camera. Every vanish after that, in the Dojo or in any call, shows only that room, with nothing of you left. The room refreshes itself whenever you leave the frame, and if the camera moves Kuji notices and asks you to set it up again. Without a saved room, the spot behind you is rebuilt from the curtain, wall or furniture beside you, which is a good guess but only a guess. Rooms stay on your computer.
+- **100% invisible.** Click **Set up room** once, in the popup during a call or in the Dojo: after a 3-2-1 countdown you step out of frame for 2 seconds and Kuji saves the real empty room for that camera. Every vanish after that, in the Dojo or in any call (whatever size the call opens your camera at), shows only that room, with nothing of you left. Like a clean plate in film, the saved room is never mixed with the live camera, so nothing of you can creep into it; Kuji only follows the camera's brightness. It refreshes whenever you leave the frame, and if the camera moves Kuji notices and asks you to set it up again. Without a saved room, the spot behind you is rebuilt from the curtain, wall or furniture beside you, which is a good guess but only a guess. Rooms stay on your computer.
 - **One hand, your right hand.** Every seal is made with a single hand. By default only your right hand counts; the other hand is ignored, so you can gesture freely. Switch to left or either hand in the popup.
 - **Locked while hidden.** Once you vanish, other seals and keys do nothing: only the seal or key you vanished with, or Open palm, brings you back.
 - **Reappear.** Every effect has its own way back: the crows fly in and rebuild you, the code rains you back down, the vortex unwinds, and so on.
@@ -107,7 +107,7 @@ Under **Triggers** in the popup, choose *Hand seals and keys*, *Hand seals only*
 Change any of these in the popup. The Dojo has a button for each effect, so you can preview it without making the seal. It also labels each tracked hand: the hand that makes seals is red, the ignored one grey.
 
 **Tips:** light from the front and hold the seal at chest height with fingers up. Set up the room once per
-camera position (Dojo → **Set up room**) for a perfect vanish; redo it if you move the laptop or camera.
+camera position (popup or Dojo → **Set up room**) for a perfect vanish; redo it if you move the laptop or camera.
 
 ## Settings (toolbar popup)
 

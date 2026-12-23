@@ -21,9 +21,34 @@ async function writeAll(rooms) {
 /** Camera labels are the same on every site (device ids are not). */
 export const roomKey = (label, w, h) => `${label || 'camera'}|${w}x${h}`;
 
+/**
+ * The saved room for this key. A call often opens the camera at another size than
+ * the Dojo did, so if there is none for this exact size, the newest room of the
+ * same camera with the same shape is used (the engine scales it to fit).
+ */
+export function pickRoom(rooms, key) {
+  if (rooms[key]) return rooms[key];
+  const [label, size] = splitKey(key);
+  const [w, h] = size;
+  let best = null;
+  for (const [k, r] of Object.entries(rooms)) {
+    const [l, [rw, rh]] = splitKey(k);
+    if (l !== label || !rw || !rh || !w || !h) continue;
+    if (Math.abs(rw / rh - w / h) > 0.02 * (w / h)) continue;
+    if (!best || r.savedAt > best.savedAt) best = r;
+  }
+  return best;
+}
+
+function splitKey(key) {
+  const i = key.lastIndexOf('|');
+  const [w, h] = key.slice(i + 1).split('x').map(Number);
+  return [key.slice(0, i), [w, h]];
+}
+
 /** @returns {Promise<{bitmap: ImageBitmap, savedAt: number}|null>} */
 export async function loadRoom(key) {
-  const r = (await readAll())[key];
+  const r = pickRoom(await readAll(), key);
   if (!r) return null;
   try {
     const blob = await (await fetch(r.dataUrl)).blob();
