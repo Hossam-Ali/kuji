@@ -44,6 +44,7 @@ How you trigger them
 
 More
 • Set up room: capture the empty room behind you so you disappear completely
+• The room stays live while you're hidden, with matching camera grain, so it never looks like a frozen photo
 • Sound effects you can hear, and optionally the call can hear too
 • Practice in the Dojo before your call
 

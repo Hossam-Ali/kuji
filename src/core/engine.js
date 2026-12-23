@@ -13,6 +13,42 @@ const HAND_W = 640;
 const STABLE = 5; // updates a cell must stay person-free and unchanged before it counts as room
 const EMPTY_LAG = 2; // an empty frame becomes the room only after this many more empty updates
 const HEAL = 25; // updates a changed, still spot away from you must last before a frozen room takes it
+const MATTE_W = MASK_W * 2; // the sharp edge matte (from the difference to the room) works at twice the mask size
+const MATTE_H = MASK_H * 2;
+const NOISE_TILE = 256;
+const SHADOW_REACH = 24; // cells around you where a darker room counts as your shadow
+
+/** Grow a 0/1 map by r cells (square max filter, separable). */
+function grow(src, dst, W, H, r, tmp) {
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    for (let x = 0; x < W; x++) {
+      let v = 0;
+      for (let k = Math.max(0, x - r), e = Math.min(W - 1, x + r); k <= e && !v; k++) v = src[row + k];
+      tmp[row + x] = v;
+    }
+  }
+  for (let x = 0; x < W; x++) {
+    for (let y = 0; y < H; y++) {
+      let v = 0;
+      for (let k = Math.max(0, y - r), e = Math.min(H - 1, y + r); k <= e && !v; k++) v = tmp[k * W + x];
+      dst[y * W + x] = v;
+    }
+  }
+}
+
+/** Grey noise tile, mean 128, standard deviation 40, for the moving camera grain. */
+function noiseTile() {
+  const [c, ctx] = canvas(NOISE_TILE, NOISE_TILE);
+  const img = ctx.createImageData(NOISE_TILE, NOISE_TILE), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const g = Math.sqrt(-2 * Math.log(Math.random() + 1e-9)) * Math.cos(2 * Math.PI * Math.random()); // gaussian
+    d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, 128 + g * 40));
+    d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
 
 export class Engine {
   /**
@@ -33,6 +69,18 @@ export class Engine {
     [this.bgMaskCanvas, this.bgMaskCtx] = canvas(MASK_W, MASK_H); // inverse person alpha
     this.maskImg = new ImageData(MASK_W, MASK_H);
     this.bgMaskImg = new ImageData(MASK_W, MASK_H);
+    // where you are (plus a margin and anything joined to you): only there is the
+    // room picture shown when you vanish; everywhere else the live camera stays
+    [this.youCanvas, this.youCtx] = canvas(MASK_W, MASK_H);
+    this.youImg = new ImageData(MASK_W, MASK_H);
+    this.youSrc = null;
+    // sharp person matte from the difference between the camera and the room picture
+    [this.matteCanvas, this.matteCtx] = canvas(MATTE_W, MATTE_H);
+    this.matteImg = new ImageData(MATTE_W, MATTE_H);
+    [this.liveSmall, this.liveSmallCtx] = canvas(MATTE_W, MATTE_H, { read: true });
+    [this.plateSmall, this.plateSmallCtx] = canvas(MATTE_W, MATTE_H, { read: true });
+    this.plateVersion = 0;
+    this.noise = 2.5; // camera noise (standard deviation in levels), measured while busy
     this.vis = new Float32Array(MASK_W * MASK_H).fill(1);
     this.prevVis = new Float32Array(MASK_W * MASK_H).fill(1);
     this.mask = null; // latest Float32 person confidence
@@ -70,6 +118,8 @@ export class Engine {
     [this.plate, this.plateCtx] = canvas(w, h);
     [this.fillCanvas, this.fillCtx] = canvas(w, h);
     [this.layer, this.layerCtx] = canvas(w, h);
+    [this.roomCanvas, this.roomCtx] = canvas(w, h);
+    this.plateVersion++;
     this.handCanvas.height = Math.round(HAND_W * (h / w));
     this.plateReady = false;
     this.plateInit = false;
@@ -159,7 +209,15 @@ export class Engine {
     const leftovers = Object.values(this.instances).some((fx) => fx.busy?.());
     const busy = this.phase !== 'idle' || leftovers;
     if (busy || this.frame % 3 === 0 || !this.plateReady) {
-      this.maskSrcCtx.drawImage(source, 0, 0, MASK_W, MASK_H);
+      if (busy && this.roomSource && this.phase !== 'hidden') {
+        // one copy of the frame off the GPU, used for the segmenter and the sharp edge matte
+        this.liveSmallCtx.globalCompositeOperation = 'copy';
+        this.liveSmallCtx.drawImage(source, 0, 0, MATTE_W, MATTE_H);
+        this.maskSrcCtx.drawImage(this.liveSmall, 0, 0, MASK_W, MASK_H);
+        this.liveSmallAt = this.frame;
+      } else {
+        this.maskSrcCtx.drawImage(source, 0, 0, MASK_W, MASK_H);
+      }
       const m = this.vision.segment(this.maskSrc, now);
       if (m) this.mask = m;
       if (busy) this.colors = this.maskSrcCtx.getImageData(0, 0, MASK_W, MASK_H).data;
@@ -294,6 +352,12 @@ export class Engine {
    * hands that the segmenter briefly misses are never baked into the background.
    */
   #updatePlate(source) {
+    this.youSrc = null;
+    this.#learnRoom(source);
+    this.#renderYou();
+  }
+
+  #learnRoom(source) {
     const { w, h } = this;
     const m = this.mask, img = this.bgMaskImg.data, n = m.length;
     const known = (this.known ??= new Uint8Array(n));
@@ -339,6 +403,7 @@ export class Engine {
       stable.fill(255);
       this.plateReady = true;
       this.healRun?.fill(0);
+      this.plateVersion++;
       this.roomRef = old.cols.slice();
       this.roomSource = 'captured';
       this.mismatchRun = 0;
@@ -367,9 +432,12 @@ export class Engine {
     // Only the camera's exposure is followed, so the room doesn't change brightness.
     if (this.roomSource) {
       this.#trackExposure(cols, d);
-      this.#healRoom(source, cols, prev, d);
+      this.#healRoom(source, cols, prev, d); // also sets youSrc: you + what is joined to you
       return;
     }
+    const you = (this.youTmp ??= new Uint8Array(n));
+    for (let i = 0; i < n; i++) you[i] = d[i] >= 0.04 ? 1 : 0;
+    this.youSrc = you;
     let gained = 0;
     for (let i = 0; i < n; i++) {
       let calm = true;
@@ -403,16 +471,24 @@ export class Engine {
    */
   #trackExposure(cols, d) {
     const ref = this.roomRef, n = d.length;
-    let cnt = 0, live = 0, room = 0;
+    // median of the per-cell brightness ratios: things that move or change in the
+    // room (a screen, a clock, someone walking by) don't pull it off
+    const hist = (this.exHist ??= new Uint32Array(141)); // ratios 0.50..1.90 in steps of 0.01
+    hist.fill(0);
+    let cnt = 0;
     for (let i = 0; i < n; i += 2) {
       if (d[i] >= 0.04) continue;
       const I = i * 4;
-      live += cols[I] * 0.3 + cols[I + 1] * 0.59 + cols[I + 2] * 0.11;
-      room += ref[I] * 0.3 + ref[I + 1] * 0.59 + ref[I + 2] * 0.11;
+      const room = ref[I] * 0.3 + ref[I + 1] * 0.59 + ref[I + 2] * 0.11;
+      if (room < 12) continue; // too dark to tell
+      const live = cols[I] * 0.3 + cols[I + 1] * 0.59 + cols[I + 2] * 0.11;
+      hist[Math.max(0, Math.min(140, Math.round((live / room - 0.5) * 100)))]++;
       cnt++;
     }
-    if (cnt < n * 0.05 || room < cnt * 4) return; // too little room visible (or pitch dark)
-    const target = Math.min(1.8, Math.max(0.55, live / room));
+    if (cnt < n * 0.04) return; // too little room visible
+    let k = 0, b = 0;
+    for (; b < 140; b++) { k += hist[b]; if (k >= cnt / 2) break; }
+    const target = Math.min(1.8, Math.max(0.55, 0.5 + b / 100));
     this.exposure += (target - this.exposure) * 0.2;
   }
 
@@ -429,9 +505,27 @@ export class Engine {
     const diff = (this.healDiff ??= new Uint8Array(n));
     const you = (this.healYou ??= new Uint8Array(n));
     const stack = (this.healStack ??= new Int32Array(n));
+    // how far each cell is from you (in cells, up to SHADOW_REACH)
+    const dist = (this.healDist ??= new Uint8Array(n));
+    dist.fill(255);
+    let qh = 0, qt = 0;
+    for (let i = 0; i < n; i++) if (d[i] >= 0.04) { dist[i] = 0; stack[qt++] = i; }
+    while (qh < qt) {
+      const i = stack[qh++], x = i % W, nd = dist[i] + 1;
+      if (nd > SHADOW_REACH) continue;
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) {
+        if (j >= 0 && j < n && dist[j] > nd) { dist[j] = nd; stack[qt++] = j; }
+      }
+    }
     for (let i = 0; i < n; i++) {
       const I = i * 4;
-      diff[i] = Math.abs(cols[I] - ref[I] * ex) + Math.abs(cols[I + 1] - ref[I + 1] * ex) + Math.abs(cols[I + 2] - ref[I + 2] * ex) > 60 ? 1 : 0;
+      const r = ref[I] * ex, g = ref[I + 1] * ex, b = ref[I + 2] * ex;
+      if (Math.abs(cols[I] - r) + Math.abs(cols[I + 1] - g) + Math.abs(cols[I + 2] - b) > 60) { diff[i] = 1; continue; }
+      // your shadow: the same colour as the room, only darker, close to you. Joined to you, it goes with you.
+      if (dist[i] > SHADOW_REACH) { diff[i] = 0; continue; }
+      const kr = cols[I] / (r + 8), kg = cols[I + 1] / (g + 8), kb = cols[I + 2] / (b + 8);
+      const k = (kr + kg + kb) / 3;
+      diff[i] = k < 0.88 && k > 0.3 && Math.abs(kr - k) < 0.1 && Math.abs(kg - k) < 0.1 && Math.abs(kb - k) < 0.1 ? 1 : 0;
     }
     // you, plus every changed cell joined to you
     let sp = 0;
@@ -445,6 +539,7 @@ export class Engine {
         if (j >= 0 && j < n && !you[j] && diff[j]) { you[j] = 1; stack[sp++] = j; }
       }
     }
+    this.youSrc = you;
     const img = this.bgMaskImg.data;
     let take = 0;
     for (let i = 0; i < n; i++) {
@@ -484,6 +579,26 @@ export class Engine {
     if (Math.abs(ex - 1) > 0.01) P.filter = `brightness(${(1 / ex).toFixed(3)})`; // back to the room's exposure
     P.drawImage(this.layer, 0, 0);
     P.filter = 'none';
+    this.plateVersion++;
+  }
+
+  /** Soft mask of where you are, a little wider than you, for the room patch. */
+  #renderYou() {
+    const n = MASK_W * MASK_H, img = this.youImg.data;
+    const g = (this.youGrow ??= new Uint8Array(n));
+    if (this.youSrc) grow(this.youSrc, g, MASK_W, MASK_H, 3, (this.youGrowTmp ??= new Uint8Array(n)));
+    else g.fill(0);
+    for (let y = 0; y < MASK_H; y++) {
+      for (let x = 0; x < MASK_W; x++) {
+        let s = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = Math.min(MASK_H - 1, Math.max(0, y + dy)) * MASK_W;
+          for (let dx = -1; dx <= 1; dx++) s += g[yy + Math.min(MASK_W - 1, Math.max(0, x + dx))];
+        }
+        img[(y * MASK_W + x) * 4 + 3] = (s * 255) / 9;
+      }
+    }
+    this.youCtx.putImageData(this.youImg, 0, 0);
   }
 
   /**
@@ -540,6 +655,7 @@ export class Engine {
     this.roomSource = 'saved';
     this.mismatchRun = 0;
     this.exposure = 1;
+    this.plateVersion++;
     this.knownVersion++;
   }
 
@@ -606,13 +722,13 @@ export class Engine {
     const { w, h } = this;
     const O = this.outCtx;
     const fx = this.fx;
+    // The room stays live: the camera everywhere you are not, and only where you
+    // are (plus a margin and anything joined to you, like your shadow) the room
+    // picture, with moving camera noise so it doesn't look like a still photo.
     O.globalCompositeOperation = 'copy'; // never let a previous frame bleed through
-    const ex = this.roomSource ? this.exposure : 1;
-    if (Math.abs(ex - 1) > 0.01) O.filter = `brightness(${ex.toFixed(3)})`;
-    O.drawImage(this.plate, 0, 0);
-    O.filter = 'none';
+    O.drawImage(source, 0, 0, w, h);
     O.globalCompositeOperation = 'source-over';
-    if (this.fillReady) O.drawImage(this.fillCanvas, 0, 0); // never-seen parts of the room
+    this.#drawRoomPatch(O);
 
     // Person visibility per mask cell
     const vis = this.vis;
@@ -634,6 +750,8 @@ export class Engine {
     }
     if (gone.length && fx?.onDissolve) fx.onDissolve(gone, st, this);
     this.maskCtx.putImageData(this.maskImg, 0, 0);
+    // with a real room, cut you out along the difference to it: sharp edges, hair included
+    const sharp = any && this.#refineMatte(source, vis);
 
     for (const other of Object.values(this.instances)) if (other !== fx) other.drawUnder?.(O, st, this);
     fx?.drawUnder?.(O, st, this);
@@ -643,7 +761,7 @@ export class Engine {
       L.globalCompositeOperation = 'copy';
       L.drawImage(source, 0, 0, w, h);
       L.globalCompositeOperation = 'destination-in';
-      L.drawImage(this.maskCanvas, 0, 0, w, h);
+      L.drawImage(sharp ? this.matteCanvas : this.maskCanvas, 0, 0, w, h);
       L.globalCompositeOperation = 'source-over';
       if (st.phase !== 'idle') fx?.styleLayer?.(L, st, this);
       if (st.phase !== 'idle' && fx?.drawPerson) fx.drawPerson(O, this.layer, st, this);
@@ -658,6 +776,118 @@ export class Engine {
     // leftovers of earlier effects (e.g. crows still flying) under the active one
     for (const other of Object.values(this.instances)) if (other !== fx && other.busy?.()) other.drawOver?.(O, { ...st, phase: 'idle' }, this);
     fx?.drawOver?.(O, st, this);
+  }
+
+  /** The room picture (with the camera's exposure and noise) where you are. */
+  #drawRoomPatch(O) {
+    const { w, h } = this, R = this.roomCtx;
+    R.globalCompositeOperation = 'copy';
+    const ex = this.roomSource ? this.exposure : 1;
+    if (Math.abs(ex - 1) > 0.01) R.filter = `brightness(${ex.toFixed(3)})`;
+    R.drawImage(this.plate, 0, 0);
+    R.filter = 'none';
+    R.globalCompositeOperation = 'source-over';
+    if (this.fillReady) R.drawImage(this.fillCanvas, 0, 0); // never-seen parts of the room
+    this.#addNoise(R);
+    R.globalCompositeOperation = 'destination-in';
+    R.drawImage(this.youCanvas, 0, 0, w, h);
+    R.globalCompositeOperation = 'source-over';
+    O.drawImage(this.roomCanvas, 0, 0);
+  }
+
+  /**
+   * Moving grain matched to the camera's own noise. A still picture inside live
+   * video gives itself away because its noise doesn't move; this adds it back.
+   */
+  #addNoise(R) {
+    const sigma = this.noise;
+    if (sigma < 0.6) return;
+    const tiles = (this.noiseTiles ??= [noiseTile(), noiseTile(), noiseTile()]);
+    const t = tiles[(Math.random() * tiles.length) | 0];
+    const pat = R.createPattern(t, 'repeat');
+    pat.setTransform(new DOMMatrix([1, 0, 0, 1, (Math.random() * NOISE_TILE) | 0, (Math.random() * NOISE_TILE) | 0]));
+    // overlay with grey 128±e adds about 2·min(b, 1−b)·e: ~0.8·e on mid tones
+    R.globalCompositeOperation = 'overlay';
+    R.globalAlpha = Math.min(1, sigma / (0.8 * 40));
+    R.fillStyle = pat;
+    R.fillRect(0, 0, this.w, this.h);
+    R.globalAlpha = 1;
+    R.globalCompositeOperation = 'source-over';
+  }
+
+  /**
+   * Difference matte: with a real empty room, anything near you that differs from
+   * it is you. The segmenter's mask is only 256×144, so its edges are soft and
+   * blocky; comparing the camera with the room at twice that size gives a sharp
+   * edge (and catches hair and bits of you the segmenter misses). The segmenter
+   * still decides the inside of you, where your colours may match the room.
+   * Also measures the camera's noise for the room patch.
+   * @returns {boolean} true if the matte was made (else use the plain mask)
+   */
+  #refineMatte(source, vis) {
+    if (!this.roomSource || !this.youSrc) return false;
+    const W2 = MATTE_W, H2 = MATTE_H, ex = this.exposure;
+    if (this.plateSmallVersion !== this.plateVersion) {
+      this.plateSmallCtx.globalCompositeOperation = 'copy';
+      this.plateSmallCtx.drawImage(this.plate, 0, 0, W2, H2);
+      this.plateSmallData = this.plateSmallCtx.getImageData(0, 0, W2, H2).data;
+      this.plateSmallVersion = this.plateVersion;
+    }
+    if (this.liveSmallAt !== this.frame) {
+      this.liveSmallCtx.globalCompositeOperation = 'copy';
+      this.liveSmallCtx.drawImage(source, 0, 0, W2, H2);
+    }
+    const L = this.liveSmallCtx.getImageData(0, 0, W2, H2).data;
+    const Pd = this.plateSmallData, m = this.mask, near = this.youGrow;
+    const out = this.matteImg.data;
+    const prevA = (this.prevMatte ??= new Float32Array(W2 * H2));
+    const prevL = this.prevLiveSmall;
+    const hist = (this.noiseHist ??= new Uint32Array(256));
+    const measure = prevL && this.frame % 2 === 0; // the noise level barely changes: every other frame
+    if (measure) hist.fill(0);
+    let samples = 0;
+    for (let y = 0; y < H2; y++) {
+      // bilinear position in the mask grid
+      const my = Math.min(MASK_H - 1, Math.max(0, y / 2 - 0.25));
+      const y0 = my | 0, y1 = Math.min(MASK_H - 1, y0 + 1), fy = my - y0;
+      const row = (y >> 1) * MASK_W;
+      for (let x = 0; x < W2; x++) {
+        const j = y * W2 + x, J = j * 4;
+        const cell = row + (x >> 1);
+        let a = 0;
+        if (near[cell]) {
+          const mx = Math.min(MASK_W - 1, Math.max(0, x / 2 - 0.25));
+          const x0 = mx | 0, x1 = Math.min(MASK_W - 1, x0 + 1), fx = mx - x0;
+          const seg = (m[y0 * MASK_W + x0] * (1 - fx) + m[y0 * MASK_W + x1] * fx) * (1 - fy) + (m[y1 * MASK_W + x0] * (1 - fx) + m[y1 * MASK_W + x1] * fx) * fy;
+          if (seg >= 0.9) a = 1;
+          else {
+            const dd = Math.abs(L[J] - Pd[J] * ex) + Math.abs(L[J + 1] - Pd[J + 1] * ex) + Math.abs(L[J + 2] - Pd[J + 2] * ex);
+            a = dd <= 30 ? 0 : dd >= 75 ? 1 : smooth(30, 75, dd);
+          }
+        } else if (measure && (j % 5) === 0) {
+          // room you are far from: frame-to-frame change here is camera noise
+          const dn = Math.abs(L[J + 1] - prevL[J + 1]);
+          hist[dn > 255 ? 255 : dn]++;
+          samples++;
+        }
+        const p = prevA[j];
+        if (a === 0 && p < 0.004) { if (p) prevA[j] = 0; out[J + 3] = 0; continue; } // nothing here
+        a = a * 0.7 + p * 0.3; // a little steadier from frame to frame
+        prevA[j] = a;
+        out[J + 3] = 255 * a * vis[cell];
+      }
+    }
+    this.prevLiveSmall = L;
+    this.matteCtx.putImageData(this.matteImg, 0, 0);
+    if (samples > 500) {
+      let k = 0, half = samples / 2, med = 0;
+      for (; med < 256; med++) { k += hist[med]; if (k >= half) break; }
+      // MAD → σ of one frame; the downscaled copy averaged ~4 camera pixels (×2)
+      const down = Math.sqrt(Math.min(4, (this.w * this.h) / (W2 * H2)));
+      const sigma = Math.min(10, ((1.4826 * Math.max(0.5, med)) / Math.SQRT2) * down);
+      this.noise += (sigma - this.noise) * 0.25;
+    }
+    return true;
   }
 
   // ---------- helpers for effects ----------
