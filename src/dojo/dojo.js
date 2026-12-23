@@ -91,6 +91,7 @@ const visionReady = new Vision().init().then((v) => {
 let stream = null;
 let camKey = null;
 let roomNote = null; // overrides the meter text
+let roomSaved = false; // a real empty room is saved for this camera
 let lastAutoSave = 0;
 
 const ago = (t) => {
@@ -106,6 +107,7 @@ async function onEmptyRoom(requested) {
   if (!room || !camKey) return;
   await saveRoom(camKey, room);
   roomNote = `Room saved ${ago(Date.now())}: you'll vanish 100%.`;
+  roomSaved = true;
   if (requested) finishSetup('Room saved ✓ Come back in.');
   roomStatus(requested ? 'saved' : 'ready');
 }
@@ -189,6 +191,7 @@ $('start').onclick = async () => {
     if (ev.type === 'roomMismatch') {
       forgetRoom(camKey);
       roomNote = 'The camera moved, so the saved room no longer fits. Click Set up room again.';
+      roomSaved = false;
     }
     audio.handle(ev);
     if (ev.type === 'phase') status(ev.phase === 'idle' ? readyText() : `Effect: ${ev.phase}`);
@@ -200,6 +203,7 @@ $('start').onclick = async () => {
   if (saved) {
     engine.importRoom(saved.bitmap);
     roomNote = `Room saved ${ago(saved.savedAt)}: you'll vanish 100%.`;
+    roomSaved = true;
   }
 
   for (const id of ['vanish', 'reappear', 'setupRoom', 'record']) $(id).disabled = false;
@@ -255,6 +259,9 @@ function loop() {
     m.querySelector('small').textContent = roomNote ?? (p >= 99
       ? 'Room learned: you will vanish 100%. Click Set up room to save it for next time.'
       : `Room not set up (${p}% seen). The rest is guessed from the sides: click Set up room for a 100% vanish.`);
+    // until a room is saved, Set up room is the first thing to do
+    $('setupRoom').classList.toggle('attention', !roomSaved);
+    $('roomFirst').hidden = roomSaved;
   }
 
   // Overlay: hand skeletons + hold progress

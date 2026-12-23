@@ -11,6 +11,8 @@ const MASK_W = 256;
 const MASK_H = 144;
 const HAND_W = 640;
 const STABLE = 5; // updates a cell must stay person-free and unchanged before it counts as room
+const EMPTY_LAG = 2; // an empty frame becomes the room only after this many more empty updates
+const HEAL = 25; // updates a changed, still spot away from you must last before a frozen room takes it
 
 export class Engine {
   /**
@@ -308,24 +310,41 @@ export class Engine {
       this.plateInit = true;
     }
 
-    // Nobody in frame? Then the whole frame is the empty room: take it as-is.
+    // Nobody in frame? Then the whole frame is the empty room. Even a thin strip of
+    // you at the edge (walking in or out) counts as somebody, and a frame is only
+    // taken once the next EMPTY_LAG updates were empty too: the first frames of you
+    // walking back in are too small to notice, and must never become the room.
     let personCells = 0;
-    for (let i = 0; i < n; i++) if (m[i] > 0.5) personCells++;
-    this.emptyFrames = personCells < n * 0.002 ? (this.emptyFrames || 0) + 1 : 0;
-    if (this.emptyFrames >= 3) {
+    for (let i = 0; i < n; i++) if (m[i] > 0.3) personCells++;
+    const empty = personCells < n * 0.001 && !this.state.hands?.length;
+    this.emptyFrames = empty ? (this.emptyFrames || 0) + 1 : 0;
+    if (empty) {
+      const ring = (this.emptyRing ??= []);
+      const k = this.emptyFrames % (EMPTY_LAG + 1);
+      if (ring[k]?.canvas.width !== w || ring[k]?.canvas.height !== h) {
+        const [c, ctx] = canvas(w, h);
+        ring[k] = { canvas: c, ctx, cols: null };
+      }
+      ring[k].ctx.globalCompositeOperation = 'copy';
+      ring[k].ctx.drawImage(source, 0, 0, w, h);
+      ring[k].cols = cols;
+    }
+    if (this.emptyFrames > EMPTY_LAG + 2) {
+      const old = this.emptyRing[(this.emptyFrames - EMPTY_LAG) % (EMPTY_LAG + 1)];
       P.globalCompositeOperation = 'copy';
-      P.drawImage(source, 0, 0, w, h);
+      P.drawImage(old.canvas, 0, 0, w, h);
       P.globalCompositeOperation = 'source-over';
       if (known.some((k) => !k)) this.knownVersion++;
       known.fill(1);
       stable.fill(255);
       this.plateReady = true;
-      this.roomRef = cols.slice();
+      this.healRun?.fill(0);
+      this.roomRef = old.cols.slice();
       this.roomSource = 'captured';
       this.mismatchRun = 0;
       this.exposure = 1;
       // requested (Set up room) fires at once; otherwise only once the room has stayed empty a while
-      if (this.wantEmptyRoom || this.emptyFrames === 12) {
+      if (this.wantEmptyRoom || this.emptyFrames === 14) {
         this.#emit('emptyRoom', { requested: !!this.wantEmptyRoom });
         this.wantEmptyRoom = false;
       }
@@ -348,6 +367,7 @@ export class Engine {
     // Only the camera's exposure is followed, so the room doesn't change brightness.
     if (this.roomSource) {
       this.#trackExposure(cols, d);
+      this.#healRoom(source, cols, prev, d);
       return;
     }
     let gained = 0;
@@ -394,6 +414,76 @@ export class Engine {
     if (cnt < n * 0.05 || room < cnt * 4) return; // too little room visible (or pitch dark)
     const target = Math.min(1.8, Math.max(0.55, live / room));
     this.exposure += (target - this.exposure) * 0.2;
+  }
+
+  /**
+   * Let a frozen room fix spots that are clearly room, not you: they look different
+   * from the room picture, have stayed still for HEAL updates, and are not joined
+   * to you. Everything that differs and touches you (a sleeve or hair the segmenter
+   * missed) counts as you and is never taken. This clears a bit of you caught in
+   * the room picture, or a chair that was moved, as soon as you are away from it.
+   */
+  #healRoom(source, cols, prev, d) {
+    const ref = this.roomRef, n = d.length, W = MASK_W, ex = this.exposure;
+    const run = (this.healRun ??= new Uint8Array(n));
+    const diff = (this.healDiff ??= new Uint8Array(n));
+    const you = (this.healYou ??= new Uint8Array(n));
+    const stack = (this.healStack ??= new Int32Array(n));
+    for (let i = 0; i < n; i++) {
+      const I = i * 4;
+      diff[i] = Math.abs(cols[I] - ref[I] * ex) + Math.abs(cols[I + 1] - ref[I + 1] * ex) + Math.abs(cols[I + 2] - ref[I + 2] * ex) > 60 ? 1 : 0;
+    }
+    // you, plus every changed cell joined to you
+    let sp = 0;
+    for (let i = 0; i < n; i++) {
+      you[i] = d[i] >= 0.04 ? 1 : 0;
+      if (you[i]) stack[sp++] = i;
+    }
+    while (sp) {
+      const i = stack[--sp], x = i % W;
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) {
+        if (j >= 0 && j < n && !you[j] && diff[j]) { you[j] = 1; stack[sp++] = j; }
+      }
+    }
+    const img = this.bgMaskImg.data;
+    let take = 0;
+    for (let i = 0; i < n; i++) {
+      const I = i * 4;
+      const calm = !!prev && Math.abs(cols[I] - prev[I]) + Math.abs(cols[I + 1] - prev[I + 1]) + Math.abs(cols[I + 2] - prev[I + 2]) < 36;
+      run[i] = diff[i] && calm && !you[i] ? Math.min(255, run[i] + 1) : 0;
+      const go = run[i] >= HEAL;
+      img[I + 3] = go ? 255 : 0;
+      if (go) {
+        take++;
+        run[i] = 0;
+        ref[I] = cols[I] / ex; ref[I + 1] = cols[I + 1] / ex; ref[I + 2] = cols[I + 2] / ex;
+      }
+    }
+    if (!take) return;
+    // one cell wider (never onto you), so the half-covered cells at its edge go too
+    const grow = (this.healGrow ??= new Uint8Array(n));
+    for (let i = 0; i < n; i++) grow[i] = img[i * 4 + 3];
+    for (let i = 0; i < n; i++) {
+      if (!grow[i]) continue;
+      const x = i % W;
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) {
+        if (j >= 0 && j < n && !you[j] && !img[j * 4 + 3]) {
+          img[j * 4 + 3] = 255;
+          const J = j * 4;
+          ref[J] = cols[J] / ex; ref[J + 1] = cols[J + 1] / ex; ref[J + 2] = cols[J + 2] / ex;
+        }
+      }
+    }
+    this.bgMaskCtx.putImageData(this.bgMaskImg, 0, 0);
+    const L = this.layerCtx, P = this.plateCtx, { w, h } = this;
+    L.globalCompositeOperation = 'copy';
+    L.drawImage(source, 0, 0, w, h);
+    L.globalCompositeOperation = 'destination-in';
+    L.drawImage(this.bgMaskCanvas, 0, 0, w, h);
+    L.globalCompositeOperation = 'source-over';
+    if (Math.abs(ex - 1) > 0.01) P.filter = `brightness(${(1 / ex).toFixed(3)})`; // back to the room's exposure
+    P.drawImage(this.layer, 0, 0);
+    P.filter = 'none';
   }
 
   /**

@@ -49,7 +49,7 @@ Whereby, Jitsi, Webex and Slack huddles**. You install nothing else and don't ne
 2. Open `chrome://extensions` (or `edge://extensions`, `brave://extensions`).
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select the `kuji` folder.
-5. The **Dojo** opens. Allow camera access and practise your seals.
+5. The **Dojo** opens. Allow camera access, click **Set up room** and step out of view for 2 seconds, then practise your seals.
 
 No build step is needed: the MediaPipe runtime and models are already in `vendor/` and `models/`.
 
@@ -68,6 +68,8 @@ Then click the reload ↻ icon on Kuji in `chrome://extensions`.
 To also get an email for each new version, click **Watch → Custom → Releases** at the top of this repo.
 
 ## Use it in a call
+
+> **For the best results, set up the room first.** Click **Set up room** (in the toolbar popup or the Dojo) and step out of view for 2 seconds. Kuji saves the empty room behind you, so when you vanish there is nothing of you left. Without it, Kuji has to guess what's behind you, which can leave a blur where you sat. Do it once per camera position.
 
 1. Join a call on one of the supported sites with your camera on. If you were already in the call, turn the camera off and on again.
 2. With your **right hand**, hold any effect seal for about half a second, for example the *one-hand seal* (index and middle finger raised and pressed together) for crows. Or press an effect's key, for example `Alt+8` to run away.

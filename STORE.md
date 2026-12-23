@@ -21,6 +21,8 @@ For a later version: run `npm run release -- X.Y.Z` first (it bumps the version)
 ```
 Webcam vanish effects for your video calls. Make a hand seal or press a key, and disappear live on camera.
 
+For the best results, click "Set up room" first and step out of view for 2 seconds: Kuji saves the empty room behind you, so nothing of you is left when you vanish.
+
 Kuji watches your hands through your webcam. Hold a seal for half a second, or press a shortcut key, and you disappear from the call with an effect. Make the "come back" seal or press the key again to reappear.
 
 10 effects

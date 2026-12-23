@@ -170,7 +170,7 @@ document.getElementById('toggle').onclick = () =>
 
 // Room set-up for the call in this tab (the engine there reports back in storage)
 const ROOM_TEXT = {
-  none: "Room not set up for this camera, so Kuji guesses what's behind you and can leave a blur. Click Set up room for a 100% vanish.",
+  none: "For the best results, set up the room before you vanish. Without it, Kuji guesses what's behind you and can leave a blur. Click Set up room, then step out of view for 2 seconds.",
   ready: 'Room set up for this camera ✓ You vanish 100%. Set it up again if you move the camera.',
   moved: 'The camera moved, so the saved room no longer fits. Click Set up room again.',
   waiting: 'Step out of the camera now, fully out of view. Stay out until it says saved.',
@@ -182,6 +182,10 @@ const setupBtn = document.getElementById('setupRoom');
 let setupAt = 0;
 function renderRoom(st) {
   if (st && ROOM_TEXT[st.state] && st.at >= setupAt - 1000) roomEl.textContent = ROOM_TEXT[st.state];
+  // no room yet (or it no longer fits): make Set up room the first thing you see
+  const set = st && ['ready', 'saved', 'waiting'].includes(st.state);
+  document.getElementById('roomSection').classList.toggle('warn', !set);
+  setupBtn.classList.toggle('primary', !set);
   setupBtn.disabled = st?.state === 'waiting' && Date.now() - st.at < 16000;
 }
 renderRoom((await chrome.storage.local.get('kujiRoomStatus')).kujiRoomStatus);

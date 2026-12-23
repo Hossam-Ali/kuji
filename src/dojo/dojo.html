@@ -16,8 +16,9 @@
   <div id="update" class="update" hidden></div>
 
   <div id="welcome" hidden>
-    <strong>Welcome.</strong> Allow camera access below. This page is where you practise seals. In a video call,
-    just join with your camera on and the effect is applied automatically.
+    <strong>Welcome.</strong> 1. Click <b>Start camera</b> and allow camera access. 2. <b>Before anything else, click Set up room</b>
+    and step out of view for 2 seconds: Kuji saves the empty room behind you, so you vanish completely. Without it, Kuji has to
+    guess what's behind you. Then practise your seals here; in a video call, just join with your camera on.
   </div>
 
   <main>
@@ -39,6 +40,7 @@
           <button id="record" disabled>● Record clip</button>
         </div>
         <div id="roomMeter" class="meter" hidden><span></span><small></small></div>
+        <p id="roomFirst" class="room-first" hidden><b>Do this first:</b> click <b>Set up room</b>, then step out of view for 2 seconds. You'll vanish completely, with nothing of you left.</p>
         <h2 class="sub">Try an effect</h2>
         <div class="buttons" id="effectButtons"></div>
         <label class="row"><input type="checkbox" id="showHands" checked> Show hand tracking</label>
@@ -57,7 +59,7 @@
           <li>Seals use your <b>right hand</b> only (change it in the popup). The tracked hand is drawn in red and labelled; an ignored hand is grey.</li>
           <li>Light your face and hands from the front. Plain backgrounds track best.</li>
           <li>Hold the seal at chest height, fingers pointing up, for about half a second.</li>
-          <li>For a 100% vanish, click <b>Set up room</b> once: after the countdown, step out of frame for 2 seconds. The room is saved for this camera and used in every call. Set it up again if you move the camera.</li>
+          <li><b>Most important:</b> for a 100% vanish, click <b>Set up room</b> once before you start: after the countdown, step out of frame for 2 seconds. The room is saved for this camera and used in every call. Set it up again if you move the camera.</li>
           <li>Settings (seals, crow count, music, volume) live in the toolbar popup.</li>
         </ul>
       </section>

@@ -258,6 +258,13 @@ section.off {
 #setupRoom {
   width: 100%;
 }
+#roomSection.warn {
+  background: #2a0d13;
+  box-shadow: inset 3px 0 0 var(--red);
+}
+#roomSection.warn .note {
+  color: #eee;
+}
 button:disabled {
   opacity: 0.5;
   cursor: default;
